@@ -1,0 +1,345 @@
+package com.example.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.R
+import com.example.di.AppContainer
+import com.example.ui.components.ClearCacheDialog
+import com.example.ui.components.HistoryDetailSheet
+import com.example.ui.navigation.HistoryRoute
+import com.example.ui.navigation.HomeRoute
+import com.example.ui.navigation.ImageCompressorRoute
+import com.example.ui.navigation.QrGeneratorRoute
+import com.example.ui.navigation.ToolsRoute
+import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.ImageCompressorScreen
+import com.example.ui.screens.QrGeneratorScreen
+import com.example.ui.screens.ToolsScreen
+import com.example.ui.viewmodel.ImageCompressorViewModel
+import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.QrGeneratorViewModel
+
+private data class TopLevelTab(
+    val labelRes: Int,
+    val route: Any,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+)
+
+@Composable
+fun PocketKitApp(appContainer: AppContainer) {
+    val navController = rememberNavController()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val mainViewModel: MainViewModel = viewModel(
+        factory = MainViewModel.Factory(
+            repository = appContainer.historyRepository,
+            cacheManager = appContainer.cacheManager
+        )
+    )
+
+    val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
+    val historyFilter by mainViewModel.historyFilter.collectAsStateWithLifecycle()
+    val historyItems by mainViewModel.historyItems.collectAsStateWithLifecycle()
+    val cacheStats by mainViewModel.cacheStats.collectAsStateWithLifecycle()
+    val showClearCacheDialog by mainViewModel.showClearCacheDialog.collectAsStateWithLifecycle()
+    val selectedRecord by mainViewModel.selectedRecord.collectAsStateWithLifecycle()
+
+    LaunchedEffect(mainViewModel) {
+        mainViewModel.snackbarEvents.collect { msg ->
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    val historySafLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/*"),
+        onResult = { uri -> mainViewModel.completeSafSave(uri) }
+    )
+
+    val topLevelTabs = remember {
+        listOf(
+            TopLevelTab(
+                labelRes = R.string.nav_home,
+                route = HomeRoute,
+                selectedIcon = Icons.Filled.Home,
+                unselectedIcon = Icons.Outlined.Home,
+                testTag = "nav_home_tab"
+            ),
+            TopLevelTab(
+                labelRes = R.string.nav_tools,
+                route = ToolsRoute,
+                selectedIcon = Icons.Filled.Build,
+                unselectedIcon = Icons.Outlined.Build,
+                testTag = "nav_tools_tab"
+            ),
+            TopLevelTab(
+                labelRes = R.string.nav_history,
+                route = HistoryRoute,
+                selectedIcon = Icons.Filled.History,
+                unselectedIcon = Icons.Outlined.History,
+                testTag = "nav_history_tab"
+            )
+        )
+    }
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    val isTopLevelDestination = currentDestination == null ||
+        currentDestination.hasRoute<HomeRoute>() ||
+        currentDestination.hasRoute<ToolsRoute>() ||
+        currentDestination.hasRoute<HistoryRoute>()
+
+    fun navigateToTab(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useNavigationRail = maxWidth >= 600.dp
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (useNavigationRail && isTopLevelDestination) {
+                NavigationRail(
+                    modifier = Modifier.fillMaxHeight(),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    topLevelTabs.forEach { tab ->
+                        val selected = when (tab.route) {
+                            is HomeRoute -> currentDestination?.hasRoute<HomeRoute>() == true || currentDestination == null
+                            is ToolsRoute -> currentDestination?.hasRoute<ToolsRoute>() == true
+                            is HistoryRoute -> currentDestination?.hasRoute<HistoryRoute>() == true
+                            else -> false
+                        }
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = { navigateToTab(tab.route) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = stringResource(tab.labelRes)
+                                )
+                            },
+                            label = { Text(stringResource(tab.labelRes)) },
+                            modifier = Modifier.testTag(tab.testTag),
+                            colors = NavigationRailItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+                }
+            }
+
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                bottomBar = {
+                    if (!useNavigationRail && isTopLevelDestination) {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 2.dp
+                        ) {
+                            topLevelTabs.forEach { tab ->
+                                val selected = when (tab.route) {
+                                    is HomeRoute -> currentDestination?.hasRoute<HomeRoute>() == true || currentDestination == null
+                                    is ToolsRoute -> currentDestination?.hasRoute<ToolsRoute>() == true
+                                    is HistoryRoute -> currentDestination?.hasRoute<HistoryRoute>() == true
+                                    else -> false
+                                }
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(tab.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = stringResource(tab.labelRes)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(tab.labelRes),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(tab.testTag),
+                                    colors = NavigationBarItemDefaults.colors(
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                NavHost(
+                    navController = navController,
+                    startDestination = HomeRoute,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    composable<HomeRoute> {
+                        HomeScreen(
+                            searchQuery = searchQuery,
+                            onSearchQueryChange = mainViewModel::updateSearchQuery,
+                            allTools = mainViewModel.allTools,
+                            historyItems = historyItems,
+                            cacheStats = cacheStats,
+                            fileExistsCheck = mainViewModel::fileExists,
+                            onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
+                            onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
+                            onViewAllHistory = { navigateToTab(HistoryRoute) },
+                            onHistoryItemClick = mainViewModel::selectRecord,
+                            onDeleteHistoryItem = mainViewModel::deleteRecord,
+                            onClearCacheClick = mainViewModel::openClearCacheDialog
+                        )
+                    }
+
+                    composable<ToolsRoute> {
+                        ToolsScreen(
+                            cacheStats = cacheStats,
+                            onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
+                            onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
+                            onClearCacheClick = mainViewModel::openClearCacheDialog
+                        )
+                    }
+
+                    composable<HistoryRoute> {
+                        HistoryScreen(
+                            historyItems = historyItems,
+                            activeFilter = historyFilter,
+                            onFilterChange = mainViewModel::updateHistoryFilter,
+                            cacheStats = cacheStats,
+                            fileExistsCheck = mainViewModel::fileExists,
+                            onItemClick = mainViewModel::selectRecord,
+                            onDeleteItem = mainViewModel::deleteRecord,
+                            onClearCacheClick = mainViewModel::openClearCacheDialog,
+                            onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
+                            onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) }
+                        )
+                    }
+
+                    composable<ImageCompressorRoute> {
+                        val compressorViewModel: ImageCompressorViewModel = viewModel(
+                            factory = ImageCompressorViewModel.Factory(
+                                engine = appContainer.imageCompressorEngine,
+                                repository = appContainer.historyRepository,
+                                cacheManager = appContainer.cacheManager
+                            )
+                        )
+                        ImageCompressorScreen(
+                            viewModel = compressorViewModel,
+                            onNavigateBack = {
+                                mainViewModel.refreshCacheStats()
+                                navController.popBackStack()
+                            }
+                        )
+                    }
+
+                    composable<QrGeneratorRoute> {
+                        val qrViewModel: QrGeneratorViewModel = viewModel(
+                            factory = QrGeneratorViewModel.Factory(
+                                engine = appContainer.qrCodeEngine,
+                                repository = appContainer.historyRepository,
+                                cacheManager = appContainer.cacheManager
+                            )
+                        )
+                        QrGeneratorScreen(
+                            viewModel = qrViewModel,
+                            onNavigateBack = {
+                                mainViewModel.refreshCacheStats()
+                                navController.popBackStack()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showClearCacheDialog) {
+        ClearCacheDialog(
+            cacheStats = cacheStats,
+            hasHistoryItems = historyItems.isNotEmpty(),
+            onDismiss = mainViewModel::dismissClearCacheDialog,
+            onConfirm = mainViewModel::confirmClearCache
+        )
+    }
+
+    val detailRecord = selectedRecord
+    if (detailRecord != null) {
+        HistoryDetailSheet(
+            record = detailRecord,
+            fileExists = mainViewModel.fileExists(detailRecord.filePath),
+            onDismiss = { mainViewModel.selectRecord(null) },
+            onSaveToGallery = {
+                mainViewModel.saveRecordToGallery(detailRecord) { suggestedName, _ ->
+                    historySafLauncher.launch(suggestedName)
+                }
+            },
+            onShare = {
+                mainViewModel.buildShareIntent(detailRecord)?.let { intent ->
+                    context.startActivity(intent)
+                }
+            },
+            onDelete = { mainViewModel.deleteRecord(detailRecord) }
+        )
+    }
+}

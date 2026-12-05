@@ -1,0 +1,142 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.local.CacheStats
+import com.example.ui.components.StorageCacheBanner
+import com.example.ui.components.ToolFeatureCard
+
+@Composable
+fun ToolsScreen(
+    cacheStats: CacheStats,
+    onOpenCompressor: () -> Unit,
+    onOpenQrGenerator: () -> Unit,
+    onClearCacheClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 720.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            item(key = "tools_header") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.tools_screen_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = stringResource(R.string.tools_screen_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            item(key = "tool_compressor") {
+                ToolFeatureCard(
+                    title = stringResource(R.string.tool_compressor_title),
+                    subtitle = stringResource(R.string.tool_compressor_desc),
+                    tags = listOf("JPEG", "WebP", "PNG", "EXIF Safe"),
+                    icon = Icons.Outlined.PhotoSizeSelectLarge,
+                    accentContainer = MaterialTheme.colorScheme.primaryContainer,
+                    accentContent = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tagName = "tools_compressor_card",
+                    onClick = onOpenCompressor
+                )
+            }
+
+            item(key = "tool_qr") {
+                ToolFeatureCard(
+                    title = stringResource(R.string.tool_qr_title),
+                    subtitle = stringResource(R.string.tool_qr_desc),
+                    tags = listOf("Text", "URL", "Wi-Fi", "Email", "1024px PNG"),
+                    icon = Icons.Outlined.QrCode2,
+                    accentContainer = MaterialTheme.colorScheme.secondaryContainer,
+                    accentContent = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tagName = "tools_qr_card",
+                    onClick = onOpenQrGenerator
+                )
+            }
+
+            item(key = "privacy_guarantee") {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Zero Network Access",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "PocketKit requests no internet permission and never uploads photos or text. Outputs live in local app cache until you save or clear them.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "tools_cache_banner") {
+                StorageCacheBanner(
+                    cacheStats = cacheStats,
+                    onClearCacheClick = onClearCacheClick
+                )
+            }
+
+            item(key = "tools_bottom_spacer") {
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+}
