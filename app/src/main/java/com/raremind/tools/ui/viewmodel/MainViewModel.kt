@@ -10,8 +10,10 @@ import com.raremind.tools.data.local.CacheStats
 import com.raremind.tools.data.local.HistoryRecordEntity
 import com.raremind.tools.data.local.HistoryRepository
 import com.raremind.tools.data.local.LocalCacheManager
-import com.raremind.tools.data.local.ToolType
 import com.raremind.tools.domain.FormatUtils
+import com.raremind.tools.domain.tools.ToolCatalog
+import com.raremind.tools.domain.tools.ToolCategory
+import com.raremind.tools.domain.tools.UtilityToolDef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,32 +34,13 @@ enum class HistoryFilter {
     QR_CODES
 }
 
-data class ToolDescriptor(
-    val type: ToolType,
-    val title: String,
-    val shortSubtitle: String,
-    val keywords: List<String>
-)
-
 class MainViewModel(
     private val repository: HistoryRepository,
     val cacheManager: LocalCacheManager
 ) : ViewModel() {
 
-    val allTools: List<ToolDescriptor> = listOf(
-        ToolDescriptor(
-            type = ToolType.IMAGE_COMPRESSOR,
-            title = "Image Compressor",
-            shortSubtitle = "Shrink photos in JPEG, WebP, or PNG",
-            keywords = listOf("image", "photo", "compress", "compressor", "shrink", "resize", "jpeg", "jpg", "webp", "png", "size", "mb", "kb")
-        ),
-        ToolDescriptor(
-            type = ToolType.QR_GENERATOR,
-            title = "QR Code Generator",
-            shortSubtitle = "Create scannable QR PNGs",
-            keywords = listOf("qr", "code", "generator", "barcode", "link", "url", "wifi", "wi-fi", "text", "email", "scan", "png")
-        )
-    )
+    val categories: List<ToolCategory> = ToolCatalog.categories
+    val allTools: List<UtilityToolDef> = ToolCatalog.allTools
 
     val historyItems: StateFlow<List<HistoryRecordEntity>> = repository.allHistory
         .stateIn(
@@ -83,6 +66,12 @@ class MainViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _selectedCategory = MutableStateFlow<ToolCategory?>(null)
+    val selectedCategory: StateFlow<ToolCategory?> = _selectedCategory.asStateFlow()
+
+    private val _toolsSearchQuery = MutableStateFlow("")
+    val toolsSearchQuery: StateFlow<String> = _toolsSearchQuery.asStateFlow()
 
     private val _historyFilter = MutableStateFlow(HistoryFilter.ALL)
     val historyFilter: StateFlow<HistoryFilter> = _historyFilter.asStateFlow()
@@ -110,6 +99,14 @@ class MainViewModel(
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun selectCategory(category: ToolCategory?) {
+        _selectedCategory.value = category
+    }
+
+    fun updateToolsSearchQuery(query: String) {
+        _toolsSearchQuery.value = query
     }
 
     fun updateHistoryFilter(filter: HistoryFilter) {

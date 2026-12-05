@@ -64,8 +64,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.raremind.tools.R
 import com.raremind.tools.di.AppContainer
+import com.raremind.tools.domain.tools.ToolKind
+import com.raremind.tools.domain.tools.UtilityToolDef
 import com.raremind.tools.ui.components.ClearCacheDialog
 import com.raremind.tools.ui.components.HistoryDetailSheet
+import com.raremind.tools.ui.navigation.GenericToolRoute
 import com.raremind.tools.ui.navigation.HistoryRoute
 import com.raremind.tools.ui.navigation.HomeRoute
 import com.raremind.tools.ui.navigation.ImageCompressorRoute
@@ -79,9 +82,11 @@ import com.raremind.tools.ui.screens.OfflineGateScreen
 import com.raremind.tools.ui.screens.QrGeneratorScreen
 import com.raremind.tools.ui.screens.SettingsScreen
 import com.raremind.tools.ui.screens.ToolsScreen
+import com.raremind.tools.ui.screens.UniversalToolScreen
 import com.raremind.tools.ui.viewmodel.ImageCompressorViewModel
 import com.raremind.tools.ui.viewmodel.MainViewModel
 import com.raremind.tools.ui.viewmodel.QrGeneratorViewModel
+import androidx.navigation.toRoute
 
 private data class TopLevelTab(
     val labelRes: Int,
@@ -220,6 +225,16 @@ fun RareToolsApp(appContainer: AppContainer) {
         }
     }
 
+    val openTool: (UtilityToolDef) -> Unit = remember(navController) {
+        { tool ->
+            when (tool.kind) {
+                ToolKind.IMAGE_COMPRESSOR_NATIVE -> navController.navigate(ImageCompressorRoute)
+                ToolKind.QR_GENERATOR_NATIVE -> navController.navigate(QrGeneratorRoute)
+                else -> navController.navigate(GenericToolRoute(tool.id))
+            }
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
 
@@ -327,22 +342,40 @@ fun RareToolsApp(appContainer: AppContainer) {
                         HomeScreen(
                             searchQuery = searchQuery,
                             onSearchQueryChange = mainViewModel::updateSearchQuery,
-                            allTools = mainViewModel.allTools,
+                            categories = mainViewModel.categories,
                             historyItems = historyItems,
                             existingFilePaths = existingFilePaths,
+                            onSelectCategory = { cat ->
+                                mainViewModel.selectCategory(cat)
+                                mainViewModel.updateToolsSearchQuery("")
+                                navigateToTab(ToolsRoute)
+                            },
+                            onOpenTool = openTool,
                             onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
                             onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
                             onOpenMenu = { navController.navigate(SettingsRoute) },
                             onViewAllHistory = { navigateToTab(HistoryRoute) },
+                            onOpenAllSearchInTools = { q ->
+                                mainViewModel.selectCategory(null)
+                                mainViewModel.updateToolsSearchQuery(q)
+                                navigateToTab(ToolsRoute)
+                            },
                             onHistoryItemClick = mainViewModel::selectRecord,
                             onDeleteHistoryItem = mainViewModel::deleteRecord
                         )
                     }
 
                     composable<ToolsRoute> {
+                        val selectedCategory by mainViewModel.selectedCategory.collectAsStateWithLifecycle()
+                        val toolsSearchQuery by mainViewModel.toolsSearchQuery.collectAsStateWithLifecycle()
+
                         ToolsScreen(
-                            onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
-                            onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
+                            categories = mainViewModel.categories,
+                            selectedCategory = selectedCategory,
+                            onSelectCategory = mainViewModel::selectCategory,
+                            searchQuery = toolsSearchQuery,
+                            onSearchQueryChange = mainViewModel::updateToolsSearchQuery,
+                            onOpenTool = openTool,
                             onOpenMenu = { navController.navigate(SettingsRoute) }
                         )
                     }
@@ -407,6 +440,15 @@ fun RareToolsApp(appContainer: AppContainer) {
                             cacheStats = cacheStats,
                             onClearCacheClick = mainViewModel::openClearCacheDialog,
                             onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<GenericToolRoute> { backStackEntry ->
+                        val route = backStackEntry.toRoute<GenericToolRoute>()
+                        UniversalToolScreen(
+                            toolId = route.toolId,
+                            onNavigateBack = { navController.popBackStack() },
+                            onShowMessage = mainViewModel::postMessage
                         )
                     }
                 }

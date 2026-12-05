@@ -2,8 +2,10 @@ package com.raremind.tools.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.rounded.Close
@@ -27,6 +31,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,31 +45,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.raremind.tools.R
 import com.raremind.tools.data.local.HistoryRecordEntity
-import com.raremind.tools.data.local.ToolType
+import com.raremind.tools.domain.tools.ToolCatalog
+import com.raremind.tools.domain.tools.ToolCategory
+import com.raremind.tools.domain.tools.UtilityToolDef
 import com.raremind.tools.ui.components.HistoryItemRow
 import com.raremind.tools.ui.components.ToolFeatureCard
-import com.raremind.tools.ui.viewmodel.ToolDescriptor
 
 @Composable
 fun HomeScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    allTools: List<ToolDescriptor>,
+    categories: List<ToolCategory>,
     historyItems: List<HistoryRecordEntity>,
     existingFilePaths: Set<String>,
+    onSelectCategory: (ToolCategory?) -> Unit,
+    onOpenTool: (UtilityToolDef) -> Unit,
     onOpenCompressor: () -> Unit,
     onOpenQrGenerator: () -> Unit,
     onOpenMenu: () -> Unit,
     onViewAllHistory: () -> Unit,
+    onOpenAllSearchInTools: (String) -> Unit,
     onHistoryItemClick: (HistoryRecordEntity) -> Unit,
     onDeleteHistoryItem: (HistoryRecordEntity) -> Unit,
     modifier: Modifier = Modifier
@@ -72,13 +83,9 @@ fun HomeScreen(
     val trimmedQuery = searchQuery.trim()
     val isSearching = trimmedQuery.isNotEmpty()
 
-    val matchingTools = remember(trimmedQuery, allTools) {
-        if (trimmedQuery.isEmpty()) allTools
-        else allTools.filter { tool ->
-            tool.title.contains(trimmedQuery, ignoreCase = true) ||
-                tool.shortSubtitle.contains(trimmedQuery, ignoreCase = true) ||
-                tool.keywords.any { it.contains(trimmedQuery, ignoreCase = true) }
-        }
+    val matchingTools = remember(trimmedQuery) {
+        if (trimmedQuery.isEmpty()) emptyList()
+        else ToolCatalog.filter(trimmedQuery)
     }
 
     val matchingHistory = remember(trimmedQuery, historyItems) {
@@ -90,6 +97,8 @@ fun HomeScreen(
         }
     }
 
+    val categoryPairs = remember(categories) { categories.chunked(2) }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -99,9 +108,8 @@ fun HomeScreen(
                 .fillMaxSize()
                 .widthIn(max = 720.dp),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Editorial Top Header with Menu Button
             item(key = "header") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -138,7 +146,6 @@ fun HomeScreen(
                 }
             }
 
-            // M3 Pill Search Bar
             item(key = "search_bar") {
                 OutlinedTextField(
                     value = searchQuery,
@@ -149,7 +156,9 @@ fun HomeScreen(
                     placeholder = {
                         Text(
                             text = stringResource(R.string.home_search_placeholder),
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     leadingIcon = {
@@ -186,7 +195,6 @@ fun HomeScreen(
             }
 
             if (!isSearching) {
-                // Hero Clean Google-Style Utility Card
                 item(key = "hero_card") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -205,7 +213,7 @@ fun HomeScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(140.dp)
+                                    .height(132.dp)
                                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             ) {
                                 AsyncImage(
@@ -236,86 +244,165 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
 
-            // Section Title: Tools / Search Results
-            item(key = "tools_section_header") {
-                Text(
-                    text = if (isSearching) {
-                        stringResource(R.string.home_search_results)
-                    } else {
-                        stringResource(R.string.home_quick_tools_title)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-            // Empty search result notice
-            if (isSearching && matchingTools.isEmpty() && matchingHistory.isEmpty()) {
-                item(key = "empty_search") {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
+                // Categories Header
+                item(key = "categories_header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier.padding(28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Text(
+                            text = "${stringResource(R.string.home_categories_title)} · ${categories.size}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        TextButton(
+                            onClick = { onSelectCategory(null) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("home_all_tools_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SearchOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(36.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.home_search_no_results),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text("All 200 Tools")
+                        }
+                    }
+                }
+
+                // 10 Categories Grid (2-column responsive rows)
+                items(
+                    items = categoryPairs,
+                    key = { pair -> "cat_row_${pair.first().id}" }
+                ) { pair ->
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val stackVertically = maxWidth < 300.dp
+                        if (stackVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { category ->
+                                    CategoryTileCard(
+                                        category = category,
+                                        toolCount = ToolCatalog.toolsFor(category).size,
+                                        onClick = { onSelectCategory(category) },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                pair.forEach { category ->
+                                    CategoryTileCard(
+                                        category = category,
+                                        toolCount = ToolCatalog.toolsFor(category).size,
+                                        onClick = { onSelectCategory(category) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (pair.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Featured Flagship Native Tools
+                item(key = "featured_header") {
+                    Text(
+                        text = stringResource(R.string.home_quick_tools_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+
+                item(key = "featured_compressor") {
+                    ToolFeatureCard(
+                        title = stringResource(R.string.tool_compressor_title),
+                        subtitle = stringResource(R.string.tool_compressor_short),
+                        tags = listOf("JPEG", "WebP", "PNG", "Resize"),
+                        icon = Icons.Outlined.PhotoSizeSelectLarge,
+                        accentContainer = MaterialTheme.colorScheme.primaryContainer,
+                        accentContent = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tagName = "home_tool_compressor_card",
+                        onClick = onOpenCompressor
+                    )
+                }
+
+                item(key = "featured_qr") {
+                    ToolFeatureCard(
+                        title = stringResource(R.string.tool_qr_title),
+                        subtitle = stringResource(R.string.tool_qr_short),
+                        tags = listOf("Text", "URL", "Wi-Fi", "PNG"),
+                        icon = Icons.Outlined.QrCode2,
+                        accentContainer = MaterialTheme.colorScheme.secondaryContainer,
+                        accentContent = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tagName = "home_tool_qr_card",
+                        onClick = onOpenQrGenerator
+                    )
+                }
+            } else {
+                // Search Results across all 200 tools
+                item(key = "search_header") {
+                    Text(
+                        text = "${stringResource(R.string.home_search_results)} (${matchingTools.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+
+                if (matchingTools.isEmpty() && matchingHistory.isEmpty()) {
+                    item(key = "empty_search") {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SearchOff,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_search_no_results),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(
+                        items = matchingTools.take(25),
+                        key = { "home_search_tool_${it.id}" }
+                    ) { tool ->
+                        CompactToolListCard(
+                            tool = tool,
+                            onClick = { onOpenTool(tool) }
+                        )
+                    }
+                    if (matchingTools.size > 25) {
+                        item(key = "see_all_matches") {
+                            FilledTonalButton(
+                                onClick = { onOpenAllSearchInTools(trimmedQuery) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                            ) {
+                                Text("See all ${matchingTools.size} matching tools")
+                            }
                         }
                     }
                 }
             }
 
-            // The ONLY 2 Tools
-            items(
-                items = matchingTools,
-                key = { "home_tool_${it.type.name}" }
-            ) { tool ->
-                when (tool.type) {
-                    ToolType.IMAGE_COMPRESSOR -> {
-                        ToolFeatureCard(
-                            title = stringResource(R.string.tool_compressor_title),
-                            subtitle = stringResource(R.string.tool_compressor_short),
-                            tags = listOf("JPEG", "WebP", "PNG", "Resize"),
-                            icon = Icons.Outlined.PhotoSizeSelectLarge,
-                            accentContainer = MaterialTheme.colorScheme.primaryContainer,
-                            accentContent = MaterialTheme.colorScheme.onPrimaryContainer,
-                            tagName = "home_tool_compressor_card",
-                            onClick = onOpenCompressor
-                        )
-                    }
-
-                    ToolType.QR_GENERATOR -> {
-                        ToolFeatureCard(
-                            title = stringResource(R.string.tool_qr_title),
-                            subtitle = stringResource(R.string.tool_qr_short),
-                            tags = listOf("Text", "URL", "Wi-Fi", "PNG"),
-                            icon = Icons.Outlined.QrCode2,
-                            accentContainer = MaterialTheme.colorScheme.secondaryContainer,
-                            accentContent = MaterialTheme.colorScheme.onSecondaryContainer,
-                            tagName = "home_tool_qr_card",
-                            onClick = onOpenQrGenerator
-                        )
-                    }
-                }
-            }
-
-            // Recent Activity Section
             if (matchingHistory.isNotEmpty()) {
                 item(key = "recent_header") {
                     Row(
@@ -359,6 +446,154 @@ fun HomeScreen(
             item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(12.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun CategoryTileCard(
+    category: ToolCategory,
+    toolCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_category_${category.id}"),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = ToolCatalog.categoryIcon(category),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Text(
+                        text = "$toolCount",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = category.shortLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = category.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CompactToolListCard(
+    tool: UtilityToolDef,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("tool_card_${tool.id}"),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = ToolCatalog.categoryIcon(tool.category),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = tool.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tool.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tool.category.shortLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

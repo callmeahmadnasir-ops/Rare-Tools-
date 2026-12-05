@@ -10,10 +10,11 @@
 
     <!-- Home -->
     <string name="home_privacy_badge">Online · Active</string>
-    <string name="home_search_placeholder">Search tools or history…</string>
+    <string name="home_search_placeholder">Search 200 tools or history…</string>
     <string name="home_hero_title">Online Rare Tools</string>
-    <string name="home_hero_subtitle">Requires an active internet connection to run. Files are still processed locally on your device.</string>
-    <string name="home_quick_tools_title">Tools</string>
+    <string name="home_hero_subtitle">200 fast utilities across 10 categories. Requires an active internet connection while keeping processing on your device.</string>
+    <string name="home_categories_title">Categories</string>
+    <string name="home_quick_tools_title">Featured Tools</string>
     <string name="home_recent_title">Recent Activity</string>
     <string name="home_view_all">View all</string>
     <string name="home_search_results">Search Results</string>
@@ -32,7 +33,8 @@
 
     <!-- Tools Catalog -->
     <string name="tools_screen_title">Tools</string>
-    <string name="tools_screen_subtitle">Two focused utilities built for speed and privacy.</string>
+    <string name="tools_screen_subtitle">200 ready-to-use tools organized across 10 categories.</string>
+    <string name="tools_search_placeholder">Filter 200 tools by name or keyword…</string>
     <string name="tool_compressor_title">Image Compressor</string>
     <string name="tool_compressor_short">Shrink photos in JPEG, WebP, or PNG</string>
     <string name="tool_compressor_desc">Reduce image file size and resolution locally with instant before/after comparison and zero cloud uploads.</string>

@@ -19,3 +19,7 @@ object QrGeneratorRoute
 
 @Serializable
 object SettingsRoute
+
+@Serializable
+data class GenericToolRoute(val toolId: String)
+
