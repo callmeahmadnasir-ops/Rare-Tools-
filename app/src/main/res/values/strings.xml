@@ -56,6 +56,8 @@
     <string name="compressor_original_label">Original</string>
     <string name="compressor_compressed_label">Compressed</string>
     <string name="compressor_saved_to_gallery">Saved to Pictures/Rare Tools</string>
+    <string name="compressor_loading_image">Preparing a local copy of your photo…</string>
+    <string name="compressor_error_open_stream">Unable to open this photo. If it is stored on Google Photos or Google Drive, please download it to your device first and select it again.</string>
     <string name="compressor_error_generic">Could not compress this image. Try another photo.</string>
 
     <!-- QR Code Generator -->
@@ -104,4 +106,17 @@
     <string name="offline_settings_cta">Network Settings</string>
     <string name="offline_exit_cta">Close App</string>
     <string name="offline_still_disconnected">No active internet connection detected yet.</string>
+
+    <!-- Menu & Settings -->
+    <string name="cd_open_menu">Open menu</string>
+    <string name="menu_screen_title">Menu &amp; Settings</string>
+    <string name="menu_section_storage">Storage &amp; Cache</string>
+    <string name="menu_section_legal">Legal &amp; Policies</string>
+    <string name="menu_privacy_policy">Privacy Policy</string>
+    <string name="menu_privacy_subtitle">How your files and data are handled</string>
+    <string name="menu_terms_conditions">Terms &amp; Conditions</string>
+    <string name="menu_terms_subtitle">Rules for using Rare Tools</string>
+    <string name="menu_section_about">About App</string>
+    <string name="menu_app_version">App Version</string>
+    <string name="menu_package_name">Package ID</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Card
@@ -40,20 +41,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.raremind.tools.R
-import com.raremind.tools.data.local.CacheStats
 import com.raremind.tools.data.local.HistoryRecordEntity
 import com.raremind.tools.data.local.ToolType
 import com.raremind.tools.ui.components.HistoryItemRow
-import com.raremind.tools.ui.components.PrivacyStatusPill
-import com.raremind.tools.ui.components.StorageCacheBanner
 import com.raremind.tools.ui.components.ToolFeatureCard
 import com.raremind.tools.ui.viewmodel.ToolDescriptor
 
@@ -63,14 +59,13 @@ fun HomeScreen(
     onSearchQueryChange: (String) -> Unit,
     allTools: List<ToolDescriptor>,
     historyItems: List<HistoryRecordEntity>,
-    cacheStats: CacheStats,
     fileExistsCheck: (String) -> Boolean,
     onOpenCompressor: () -> Unit,
     onOpenQrGenerator: () -> Unit,
+    onOpenMenu: () -> Unit,
     onViewAllHistory: () -> Unit,
     onHistoryItemClick: (HistoryRecordEntity) -> Unit,
     onDeleteHistoryItem: (HistoryRecordEntity) -> Unit,
-    onClearCacheClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val trimmedQuery = searchQuery.trim()
@@ -105,21 +100,36 @@ fun HomeScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Editorial Top Header
+            // Editorial Top Header with Menu Button
             item(key = "header") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        IconButton(
+                            onClick = onOpenMenu,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("home_menu_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = stringResource(R.string.cd_open_menu),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
-                    PrivacyStatusPill()
                 }
             }
 
@@ -171,7 +181,7 @@ fun HomeScreen(
             }
 
             if (!isSearching) {
-                // Hero Atmospheric On-Device Privacy Card
+                // Hero Clean Google-Style Utility Card
                 item(key = "hero_card") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -179,56 +189,39 @@ fun HomeScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(168.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_local_hero_1796421898934),
-                                contentDescription = stringResource(R.string.home_hero_title),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.matchParentSize()
-                            )
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             Box(
                                 modifier = Modifier
-                                    .matchParentSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors = listOf(
-                                                Color(0x22083B3B),
-                                                Color(0xD9072E2E)
-                                            )
-                                        )
-                                    )
-                            )
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_rare_hero_1796507746145),
+                                    contentDescription = stringResource(R.string.home_hero_title),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                            }
                             Column(
                                 modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(18.dp),
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .padding(horizontal = 18.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_hero_title),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Color.White
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = stringResource(R.string.home_hero_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFE3F2F0)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                     }
-                }
-
-                // Local Temporary Storage & Cache Clearing Strip
-                item(key = "cache_banner") {
-                    StorageCacheBanner(
-                        cacheStats = cacheStats,
-                        onClearCacheClick = onClearCacheClick
-                    )
                 }
             }
 

@@ -66,8 +66,10 @@ class ImageCompressorViewModel(
                 .onFailure { err ->
                     _uiState.update {
                         it.copy(
+                            sourceImage = null,
                             isLoadingImage = false,
-                            errorMessage = err.message ?: "Could not load selected photo"
+                            errorMessage = err.message
+                                ?: "Unable to open this photo. If it is stored on Google Photos or Google Drive, please download it to your device first and select it again."
                         )
                     }
                 }

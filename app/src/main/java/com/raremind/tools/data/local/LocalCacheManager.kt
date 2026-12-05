@@ -36,15 +36,21 @@ class LocalCacheManager(private val context: Context) {
     private val qrDir: File
         get() = File(rootTempDir, QR_SUBFOLDER).apply { if (!exists()) mkdirs() }
 
+    private val sourceDir: File
+        get() = File(rootTempDir, SOURCE_SUBFOLDER).apply { if (!exists()) mkdirs() }
+
     private val _cacheStats = MutableStateFlow(CacheStats())
     val cacheStats: StateFlow<CacheStats> = _cacheStats.asStateFlow()
 
     suspend fun refreshStats(): CacheStats = withContext(Dispatchers.IO) {
         val compressedFiles = compressedDir.listFiles()?.filter { it.isFile }.orEmpty()
         val qrFiles = qrDir.listFiles()?.filter { it.isFile }.orEmpty()
+        val sourceFiles = sourceDir.listFiles()?.filter { it.isFile }.orEmpty()
         val extraCacheBytes = calculateAdditionalCacheBytes()
 
-        val tempFilesBytes = compressedFiles.sumOf { it.length() } + qrFiles.sumOf { it.length() }
+        val tempFilesBytes = compressedFiles.sumOf { it.length() } +
+            qrFiles.sumOf { it.length() } +
+            sourceFiles.sumOf { it.length() }
         val stats = CacheStats(
             totalBytes = tempFilesBytes + extraCacheBytes,
             fileCount = compressedFiles.size + qrFiles.size,
@@ -79,6 +85,22 @@ class LocalCacheManager(private val context: Context) {
         return File(qrDir, "qr_${stamp}.png")
     }
 
+    fun createSourceTempFile(extension: String): File {
+        val safeExt = extension.lowercase(Locale.US)
+            .filter { it.isLetterOrDigit() }
+            .ifBlank { "tmp" }
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        return File(sourceDir, "source_${stamp}.$safeExt")
+    }
+
+    fun cleanupOldSourceFiles(keepFile: File? = null) {
+        sourceDir.listFiles()?.forEach { file ->
+            if (file.isFile && (keepFile == null || file.absolutePath != keepFile.absolutePath)) {
+                file.delete()
+            }
+        }
+    }
+
     suspend fun deleteTempFile(path: String): Boolean = withContext(Dispatchers.IO) {
         val file = File(path)
         val deleted = if (file.exists()) file.delete() else false
@@ -93,6 +115,7 @@ class LocalCacheManager(private val context: Context) {
         }
         compressedDir.mkdirs()
         qrDir.mkdirs()
+        sourceDir.mkdirs()
         refreshStats()
         bytesBefore
     }
@@ -171,5 +194,6 @@ class LocalCacheManager(private val context: Context) {
         private const val ROOT_TEMP_FOLDER = "raretools_temp"
         private const val COMPRESSED_SUBFOLDER = "compressed"
         private const val QR_SUBFOLDER = "qrcodes"
+        private const val SOURCE_SUBFOLDER = "source_cache"
     }
 }

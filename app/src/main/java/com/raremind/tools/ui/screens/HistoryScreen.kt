@@ -150,7 +150,7 @@ fun HistoryScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Image(
-                                painter = painterResource(id = R.drawable.img_empty_history_1796421899793),
+                                painter = painterResource(id = R.drawable.img_rare_empty_1796507747821),
                                 contentDescription = stringResource(R.string.history_empty_title),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier

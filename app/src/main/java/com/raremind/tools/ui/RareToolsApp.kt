@@ -58,12 +58,14 @@ import com.raremind.tools.ui.navigation.HistoryRoute
 import com.raremind.tools.ui.navigation.HomeRoute
 import com.raremind.tools.ui.navigation.ImageCompressorRoute
 import com.raremind.tools.ui.navigation.QrGeneratorRoute
+import com.raremind.tools.ui.navigation.SettingsRoute
 import com.raremind.tools.ui.navigation.ToolsRoute
 import com.raremind.tools.ui.screens.HistoryScreen
 import com.raremind.tools.ui.screens.HomeScreen
 import com.raremind.tools.ui.screens.ImageCompressorScreen
 import com.raremind.tools.ui.screens.OfflineGateScreen
 import com.raremind.tools.ui.screens.QrGeneratorScreen
+import com.raremind.tools.ui.screens.SettingsScreen
 import com.raremind.tools.ui.screens.ToolsScreen
 import com.raremind.tools.ui.viewmodel.ImageCompressorViewModel
 import com.raremind.tools.ui.viewmodel.MainViewModel
@@ -272,23 +274,21 @@ fun RareToolsApp(appContainer: AppContainer) {
                             onSearchQueryChange = mainViewModel::updateSearchQuery,
                             allTools = mainViewModel.allTools,
                             historyItems = historyItems,
-                            cacheStats = cacheStats,
                             fileExistsCheck = mainViewModel::fileExists,
                             onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
                             onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
+                            onOpenMenu = { navController.navigate(SettingsRoute) },
                             onViewAllHistory = { navigateToTab(HistoryRoute) },
                             onHistoryItemClick = mainViewModel::selectRecord,
-                            onDeleteHistoryItem = mainViewModel::deleteRecord,
-                            onClearCacheClick = mainViewModel::openClearCacheDialog
+                            onDeleteHistoryItem = mainViewModel::deleteRecord
                         )
                     }
 
                     composable<ToolsRoute> {
                         ToolsScreen(
-                            cacheStats = cacheStats,
                             onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
                             onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
-                            onClearCacheClick = mainViewModel::openClearCacheDialog
+                            onOpenMenu = { navController.navigate(SettingsRoute) }
                         )
                     }
 
@@ -338,6 +338,14 @@ fun RareToolsApp(appContainer: AppContainer) {
                                 mainViewModel.refreshCacheStats()
                                 navController.popBackStack()
                             }
+                        )
+                    }
+
+                    composable<SettingsRoute> {
+                        SettingsScreen(
+                            cacheStats = cacheStats,
+                            onClearCacheClick = mainViewModel::openClearCacheDialog,
+                            onNavigateBack = { navController.popBackStack() }
                         )
                     }
                 }

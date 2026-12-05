@@ -16,3 +16,6 @@ object ImageCompressorRoute
 
 @Serializable
 object QrGeneratorRoute
+
+@Serializable
+object SettingsRoute
