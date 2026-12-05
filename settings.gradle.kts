@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "PocketKit"
+rootProject.name = "Rare Tools"
 
 include(":app")

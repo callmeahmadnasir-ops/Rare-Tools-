@@ -1,5 +1,5 @@
 {
-  "name": "PocketKit",
+  "name": "Rare Tools",
   "description": "Privacy-first on-device utility app with Image Compressor, QR Code Generator, local history, and instant cache clearing.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

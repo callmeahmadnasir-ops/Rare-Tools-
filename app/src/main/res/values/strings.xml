@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">PocketKit</string>
+    <string name="app_name">Rare Tools</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -9,11 +9,11 @@
     <string name="cd_clear_search">Clear search</string>
 
     <!-- Home -->
-    <string name="home_privacy_badge">100% On-Device</string>
+    <string name="home_privacy_badge">Online · Active</string>
     <string name="home_search_placeholder">Search tools or history…</string>
-    <string name="home_hero_title">Private Local Toolkit</string>
-    <string name="home_hero_subtitle">Every photo and QR code stays strictly on your device. Zero uploads, zero data collection.</string>
-    <string name="home_quick_tools_title">On-Device Tools</string>
+    <string name="home_hero_title">Online Rare Tools</string>
+    <string name="home_hero_subtitle">Requires an active internet connection to run. Files are still processed locally on your device.</string>
+    <string name="home_quick_tools_title">Tools</string>
     <string name="home_recent_title">Recent Activity</string>
     <string name="home_view_all">View all</string>
     <string name="home_search_results">Search Results</string>
@@ -37,7 +37,7 @@
     <string name="tool_compressor_short">Shrink photos in JPEG, WebP, or PNG</string>
     <string name="tool_compressor_desc">Reduce image file size and resolution locally with instant before/after comparison and zero cloud uploads.</string>
     <string name="tool_qr_title">QR Code Generator</string>
-    <string name="tool_qr_short">Create scannable QR PNGs offline</string>
+    <string name="tool_qr_short">Create scannable QR PNGs</string>
     <string name="tool_qr_desc">Generate crisp high-resolution QR codes for links, plain text, Wi-Fi credentials, or email right on your phone.</string>
     <string name="tool_open_cta">Open</string>
 
@@ -55,7 +55,7 @@
     <string name="compressor_result_title">Compression Complete</string>
     <string name="compressor_original_label">Original</string>
     <string name="compressor_compressed_label">Compressed</string>
-    <string name="compressor_saved_to_gallery">Saved to Pictures/PocketKit</string>
+    <string name="compressor_saved_to_gallery">Saved to Pictures/Rare Tools</string>
     <string name="compressor_error_generic">Could not compress this image. Try another photo.</string>
 
     <!-- QR Code Generator -->
@@ -74,7 +74,7 @@
     <string name="qr_input_email_subject">Subject (optional)</string>
     <string name="qr_error_correction_label">Error Correction</string>
     <string name="qr_style_label">Color Style</string>
-    <string name="qr_preview_empty">Enter content above to render a live QR code offline.</string>
+    <string name="qr_preview_empty">Enter content above to render a live QR code.</string>
     <string name="qr_save_temp_cta">Save to History</string>
     <string name="qr_saved_history_msg">QR code saved to local temp cache &amp; history</string>
     <string name="qr_copy_payload">Copy Text</string>
@@ -95,4 +95,13 @@
     <string name="history_empty_subtitle">Compressed images and generated QR codes are stored only in temporary on-device storage.</string>
     <string name="history_file_cleared">Temporary file was cleared from cache</string>
     <string name="history_detail_title">Item Details</string>
+
+    <!-- Offline Blocker -->
+    <string name="offline_status_pill">Offline · Access Paused</string>
+    <string name="offline_title">Internet Connection Required</string>
+    <string name="offline_subtitle">Rare Tools only works when connected to the internet. Turn on Wi-Fi or mobile data to continue using the app.</string>
+    <string name="offline_retry_cta">Check Connection</string>
+    <string name="offline_settings_cta">Network Settings</string>
+    <string name="offline_exit_cta">Close App</string>
+    <string name="offline_still_disconnected">No active internet connection detected yet.</string>
 </resources>

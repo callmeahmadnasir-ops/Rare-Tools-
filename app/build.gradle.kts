@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.raremind.tools"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.pocketkit.vzqmnr"
+    applicationId = "com.raremind.tools"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
