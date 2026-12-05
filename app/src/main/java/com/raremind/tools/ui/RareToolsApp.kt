@@ -2,11 +2,22 @@ package com.raremind.tools.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -44,6 +55,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -79,6 +91,46 @@ private data class TopLevelTab(
     val testTag: String
 )
 
+private fun NavBackStackEntry.isTopLevelRoute(): Boolean {
+    return destination.hasRoute<HomeRoute>() ||
+        destination.hasRoute<ToolsRoute>() ||
+        destination.hasRoute<HistoryRoute>()
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.snappyEnterTransition(): EnterTransition {
+    return if (initialState.isTopLevelRoute() && targetState.isTopLevelRoute()) {
+        fadeIn(animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing))
+    } else {
+        slideInHorizontally(
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            initialOffsetX = { fullWidth -> fullWidth / 6 }
+        ) + fadeIn(animationSpec = tween(durationMillis = 170))
+    }
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.snappyExitTransition(): ExitTransition {
+    return if (initialState.isTopLevelRoute() && targetState.isTopLevelRoute()) {
+        fadeOut(animationSpec = tween(durationMillis = 100))
+    } else {
+        fadeOut(animationSpec = tween(durationMillis = 140))
+    }
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.snappyPopEnterTransition(): EnterTransition {
+    return fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing))
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.snappyPopExitTransition(): ExitTransition {
+    return if (initialState.isTopLevelRoute() && targetState.isTopLevelRoute()) {
+        fadeOut(animationSpec = tween(durationMillis = 100))
+    } else {
+        slideOutHorizontally(
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            targetOffsetX = { fullWidth -> fullWidth / 6 }
+        ) + fadeOut(animationSpec = tween(durationMillis = 150))
+    }
+}
+
 @Composable
 fun RareToolsApp(appContainer: AppContainer) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -108,7 +160,6 @@ fun RareToolsApp(appContainer: AppContainer) {
     }
 
     val navController = rememberNavController()
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     val mainViewModel: MainViewModel = viewModel(
@@ -118,23 +169,11 @@ fun RareToolsApp(appContainer: AppContainer) {
         )
     )
 
-    val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
-    val historyFilter by mainViewModel.historyFilter.collectAsStateWithLifecycle()
-    val historyItems by mainViewModel.historyItems.collectAsStateWithLifecycle()
-    val cacheStats by mainViewModel.cacheStats.collectAsStateWithLifecycle()
-    val showClearCacheDialog by mainViewModel.showClearCacheDialog.collectAsStateWithLifecycle()
-    val selectedRecord by mainViewModel.selectedRecord.collectAsStateWithLifecycle()
-
     LaunchedEffect(mainViewModel) {
         mainViewModel.snackbarEvents.collect { msg ->
             snackbarHostState.showSnackbar(msg)
         }
     }
-
-    val historySafLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("image/*"),
-        onResult = { uri -> mainViewModel.completeSafSave(uri) }
-    )
 
     val topLevelTabs = remember {
         listOf(
@@ -169,13 +208,15 @@ fun RareToolsApp(appContainer: AppContainer) {
         currentDestination.hasRoute<ToolsRoute>() ||
         currentDestination.hasRoute<HistoryRoute>()
 
-    fun navigateToTab(route: Any) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
+    val navigateToTab: (Any) -> Unit = remember(navController) {
+        { route ->
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-            launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -219,7 +260,13 @@ fun RareToolsApp(appContainer: AppContainer) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets.safeDrawing,
+                contentWindowInsets = if (useNavigationRail && isTopLevelDestination) {
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End
+                    )
+                } else {
+                    WindowInsets.safeDrawing
+                },
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (!useNavigationRail && isTopLevelDestination) {
@@ -264,17 +311,25 @@ fun RareToolsApp(appContainer: AppContainer) {
                 NavHost(
                     navController = navController,
                     startDestination = HomeRoute,
+                    enterTransition = { snappyEnterTransition() },
+                    exitTransition = { snappyExitTransition() },
+                    popEnterTransition = { snappyPopEnterTransition() },
+                    popExitTransition = { snappyPopExitTransition() },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
                     composable<HomeRoute> {
+                        val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
+                        val historyItems by mainViewModel.historyItems.collectAsStateWithLifecycle()
+                        val existingFilePaths by mainViewModel.existingFilePaths.collectAsStateWithLifecycle()
+
                         HomeScreen(
                             searchQuery = searchQuery,
                             onSearchQueryChange = mainViewModel::updateSearchQuery,
                             allTools = mainViewModel.allTools,
                             historyItems = historyItems,
-                            fileExistsCheck = mainViewModel::fileExists,
+                            existingFilePaths = existingFilePaths,
                             onOpenCompressor = { navController.navigate(ImageCompressorRoute) },
                             onOpenQrGenerator = { navController.navigate(QrGeneratorRoute) },
                             onOpenMenu = { navController.navigate(SettingsRoute) },
@@ -293,12 +348,17 @@ fun RareToolsApp(appContainer: AppContainer) {
                     }
 
                     composable<HistoryRoute> {
+                        val historyItems by mainViewModel.historyItems.collectAsStateWithLifecycle()
+                        val historyFilter by mainViewModel.historyFilter.collectAsStateWithLifecycle()
+                        val cacheStats by mainViewModel.cacheStats.collectAsStateWithLifecycle()
+                        val existingFilePaths by mainViewModel.existingFilePaths.collectAsStateWithLifecycle()
+
                         HistoryScreen(
                             historyItems = historyItems,
                             activeFilter = historyFilter,
                             onFilterChange = mainViewModel::updateHistoryFilter,
                             cacheStats = cacheStats,
-                            fileExistsCheck = mainViewModel::fileExists,
+                            existingFilePaths = existingFilePaths,
                             onItemClick = mainViewModel::selectRecord,
                             onDeleteItem = mainViewModel::deleteRecord,
                             onClearCacheClick = mainViewModel::openClearCacheDialog,
@@ -342,6 +402,7 @@ fun RareToolsApp(appContainer: AppContainer) {
                     }
 
                     composable<SettingsRoute> {
+                        val cacheStats by mainViewModel.cacheStats.collectAsStateWithLifecycle()
                         SettingsScreen(
                             cacheStats = cacheStats,
                             onClearCacheClick = mainViewModel::openClearCacheDialog,
@@ -353,32 +414,51 @@ fun RareToolsApp(appContainer: AppContainer) {
         }
     }
 
-    if (showClearCacheDialog) {
-        ClearCacheDialog(
-            cacheStats = cacheStats,
-            hasHistoryItems = historyItems.isNotEmpty(),
-            onDismiss = mainViewModel::dismissClearCacheDialog,
-            onConfirm = mainViewModel::confirmClearCache
-        )
-    }
+    ClearCacheDialogHost(mainViewModel = mainViewModel)
+    HistoryDetailSheetHost(mainViewModel = mainViewModel)
+}
 
-    val detailRecord = selectedRecord
-    if (detailRecord != null) {
-        HistoryDetailSheet(
-            record = detailRecord,
-            fileExists = mainViewModel.fileExists(detailRecord.filePath),
-            onDismiss = { mainViewModel.selectRecord(null) },
-            onSaveToGallery = {
-                mainViewModel.saveRecordToGallery(detailRecord) { suggestedName, _ ->
-                    historySafLauncher.launch(suggestedName)
-                }
-            },
-            onShare = {
-                mainViewModel.buildShareIntent(detailRecord)?.let { intent ->
-                    context.startActivity(intent)
-                }
-            },
-            onDelete = { mainViewModel.deleteRecord(detailRecord) }
-        )
-    }
+@Composable
+private fun ClearCacheDialogHost(mainViewModel: MainViewModel) {
+    val showClearCacheDialog by mainViewModel.showClearCacheDialog.collectAsStateWithLifecycle()
+    if (!showClearCacheDialog) return
+
+    val cacheStats by mainViewModel.cacheStats.collectAsStateWithLifecycle()
+    val historyItems by mainViewModel.historyItems.collectAsStateWithLifecycle()
+    ClearCacheDialog(
+        cacheStats = cacheStats,
+        hasHistoryItems = historyItems.isNotEmpty(),
+        onDismiss = mainViewModel::dismissClearCacheDialog,
+        onConfirm = mainViewModel::confirmClearCache
+    )
+}
+
+@Composable
+private fun HistoryDetailSheetHost(mainViewModel: MainViewModel) {
+    val selectedRecord by mainViewModel.selectedRecord.collectAsStateWithLifecycle()
+    val detailRecord = selectedRecord ?: return
+
+    val context = LocalContext.current
+    val existingFilePaths by mainViewModel.existingFilePaths.collectAsStateWithLifecycle()
+    val historySafLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/*"),
+        onResult = { uri -> mainViewModel.completeSafSave(uri) }
+    )
+
+    HistoryDetailSheet(
+        record = detailRecord,
+        fileExists = detailRecord.filePath in existingFilePaths,
+        onDismiss = { mainViewModel.selectRecord(null) },
+        onSaveToGallery = {
+            mainViewModel.saveRecordToGallery(detailRecord) { suggestedName, _ ->
+                historySafLauncher.launch(suggestedName)
+            }
+        },
+        onShare = {
+            mainViewModel.buildShareIntent(detailRecord)?.let { intent ->
+                context.startActivity(intent)
+            }
+        },
+        onDelete = { mainViewModel.deleteRecord(detailRecord) }
+    )
 }

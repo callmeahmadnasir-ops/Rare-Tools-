@@ -1,7 +1,6 @@
 package com.raremind.tools.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,10 +41,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.raremind.tools.R
 import com.raremind.tools.data.local.HistoryRecordEntity
 import com.raremind.tools.data.local.ToolType
@@ -59,7 +60,7 @@ fun HomeScreen(
     onSearchQueryChange: (String) -> Unit,
     allTools: List<ToolDescriptor>,
     historyItems: List<HistoryRecordEntity>,
-    fileExistsCheck: (String) -> Boolean,
+    existingFilePaths: Set<String>,
     onOpenCompressor: () -> Unit,
     onOpenQrGenerator: () -> Unit,
     onOpenMenu: () -> Unit,
@@ -110,7 +111,11 @@ fun HomeScreen(
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.displaySmall,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 2,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
                     )
                     Surface(
                         shape = CircleShape,
@@ -190,13 +195,21 @@ fun HomeScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
+                            val context = LocalContext.current
+                            val heroRequest = remember(context) {
+                                ImageRequest.Builder(context)
+                                    .data(R.drawable.img_rare_hero_1796507746145)
+                                    .crossfade(false)
+                                    .build()
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(140.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.img_rare_hero_1796507746145),
+                                AsyncImage(
+                                    model = heroRequest,
                                     contentDescription = stringResource(R.string.home_hero_title),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.matchParentSize()
@@ -336,7 +349,7 @@ fun HomeScreen(
                 ) { record ->
                     HistoryItemRow(
                         record = record,
-                        fileExists = fileExistsCheck(record.filePath),
+                        fileExists = record.filePath in existingFilePaths,
                         onClick = { onHistoryItemClick(record) },
                         onDelete = { onDeleteHistoryItem(record) }
                     )

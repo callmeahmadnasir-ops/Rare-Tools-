@@ -8,7 +8,7 @@ import com.raremind.tools.data.network.NetworkConnectivityObserver
 import com.raremind.tools.domain.ImageCompressorEngine
 import com.raremind.tools.domain.QrCodeEngine
 
-class AppContainer(context: Context) {
+class AppContainer private constructor(context: Context) {
     private val appContext = context.applicationContext
 
     val networkObserver: NetworkConnectivityObserver = NetworkConnectivityObserver(appContext)
@@ -23,4 +23,15 @@ class AppContainer(context: Context) {
         cacheManager = cacheManager
     )
     val qrCodeEngine: QrCodeEngine = QrCodeEngine(cacheManager = cacheManager)
+
+    companion object {
+        @Volatile
+        private var instance: AppContainer? = null
+
+        fun getInstance(context: Context): AppContainer {
+            return instance ?: synchronized(this) {
+                instance ?: AppContainer(context.applicationContext).also { instance = it }
+            }
+        }
+    }
 }

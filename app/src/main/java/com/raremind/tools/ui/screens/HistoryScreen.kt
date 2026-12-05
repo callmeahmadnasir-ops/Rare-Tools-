@@ -1,10 +1,11 @@
 package com.raremind.tools.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.raremind.tools.R
 import com.raremind.tools.data.local.CacheStats
 import com.raremind.tools.data.local.HistoryRecordEntity
@@ -48,13 +51,14 @@ import com.raremind.tools.ui.components.HistoryItemRow
 import com.raremind.tools.ui.components.StorageCacheBanner
 import com.raremind.tools.ui.viewmodel.HistoryFilter
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen(
     historyItems: List<HistoryRecordEntity>,
     activeFilter: HistoryFilter,
     onFilterChange: (HistoryFilter) -> Unit,
     cacheStats: CacheStats,
-    fileExistsCheck: (String) -> Boolean,
+    existingFilePaths: Set<String>,
     onItemClick: (HistoryRecordEntity) -> Unit,
     onDeleteItem: (HistoryRecordEntity) -> Unit,
     onClearCacheClick: () -> Unit,
@@ -97,8 +101,9 @@ fun HistoryScreen(
             }
 
             item(key = "history_filters") {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     FilterChip(
@@ -149,8 +154,15 @@ fun HistoryScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_rare_empty_1796507747821),
+                            val context = LocalContext.current
+                            val emptyRequest = remember(context) {
+                                ImageRequest.Builder(context)
+                                    .data(R.drawable.img_rare_empty_1796507747821)
+                                    .crossfade(false)
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = emptyRequest,
                                 contentDescription = stringResource(R.string.history_empty_title),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -170,9 +182,12 @@ fun HistoryScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.padding(top = 4.dp)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
                             ) {
                                 FilledTonalButton(
                                     onClick = onOpenCompressor,
@@ -213,7 +228,7 @@ fun HistoryScreen(
                 ) { record ->
                     HistoryItemRow(
                         record = record,
-                        fileExists = fileExistsCheck(record.filePath),
+                        fileExists = record.filePath in existingFilePaths,
                         onClick = { onItemClick(record) },
                         onDelete = { onDeleteItem(record) }
                     )

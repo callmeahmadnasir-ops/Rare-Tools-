@@ -12,6 +12,7 @@ import com.raremind.tools.data.local.HistoryRepository
 import com.raremind.tools.data.local.LocalCacheManager
 import com.raremind.tools.data.local.ToolType
 import com.raremind.tools.domain.FormatUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,6 +20,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -51,7 +54,7 @@ class MainViewModel(
         ToolDescriptor(
             type = ToolType.QR_GENERATOR,
             title = "QR Code Generator",
-            shortSubtitle = "Create scannable QR PNGs offline",
+            shortSubtitle = "Create scannable QR PNGs",
             keywords = listOf("qr", "code", "generator", "barcode", "link", "url", "wifi", "wi-fi", "text", "email", "scan", "png")
         )
     )
@@ -64,6 +67,19 @@ class MainViewModel(
         )
 
     val cacheStats: StateFlow<CacheStats> = repository.cacheStats
+
+    val existingFilePaths: StateFlow<Set<String>> = combine(historyItems, cacheStats) { items, _ ->
+        items.asSequence()
+            .map { it.filePath }
+            .filter { cacheManager.fileExists(it) }
+            .toSet()
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = emptySet()
+        )
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()

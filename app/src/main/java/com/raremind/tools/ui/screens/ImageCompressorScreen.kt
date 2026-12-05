@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,7 +61,9 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -255,7 +259,7 @@ fun ImageCompressorScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(210.dp)
+                                        .heightIn(min = 140.dp, max = 210.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainer),
                                     contentAlignment = Alignment.Center
@@ -298,7 +302,11 @@ fun ImageCompressorScreen(
                                             .testTag("change_photo_button"),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text(stringResource(R.string.compressor_change_photo))
+                                        Text(
+                                            text = stringResource(R.string.compressor_change_photo),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
@@ -371,6 +379,9 @@ fun ImageCompressorScreen(
 
                             // Quality Slider
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                var sliderQuality by remember(uiState.config.quality) {
+                                    mutableFloatStateOf(uiState.config.quality.toFloat())
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -381,15 +392,18 @@ fun ImageCompressorScreen(
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                     Text(
-                                        text = if (uiState.config.format.supportsQuality) "${uiState.config.quality}%" else "Lossless",
+                                        text = if (uiState.config.format.supportsQuality) "${sliderQuality.roundToInt()}%" else "Lossless",
                                         style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFamily),
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 if (uiState.config.format.supportsQuality) {
                                     Slider(
-                                        value = uiState.config.quality.toFloat(),
-                                        onValueChange = { viewModel.updateQuality(it.roundToInt()) },
+                                        value = sliderQuality,
+                                        onValueChange = { sliderQuality = it },
+                                        onValueChangeFinished = {
+                                            viewModel.updateQuality(sliderQuality.roundToInt())
+                                        },
                                         valueRange = 10f..100f,
                                         modifier = Modifier.testTag("quality_slider"),
                                         colors = SliderDefaults.colors(
@@ -488,6 +502,9 @@ fun ImageCompressorScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
@@ -498,7 +515,8 @@ fun ImageCompressorScreen(
                                         )
                                         Text(
                                             text = stringResource(R.string.compressor_result_title),
-                                            style = MaterialTheme.typography.titleMedium
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 2
                                         )
                                     }
                                     Surface(
@@ -580,53 +598,124 @@ fun ImageCompressorScreen(
                                     }
                                 }
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            viewModel.saveResultToGallery { suggestedName, _ ->
-                                                safCreateLauncher.launch(suggestedName)
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackActions = maxWidth < 300.dp
+                                    if (stackActions) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Button(
+                                                onClick = {
+                                                    viewModel.saveResultToGallery { suggestedName, _ ->
+                                                        safCreateLauncher.launch(suggestedName)
+                                                    }
+                                                },
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("compressor_save_gallery_button"),
+                                                shape = RoundedCornerShape(14.dp),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary
+                                                )
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Download,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = stringResource(R.string.action_save_gallery),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("compressor_save_gallery_button"),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Download,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.action_save_gallery))
-                                    }
 
-                                    OutlinedButton(
-                                        onClick = {
-                                            viewModel.buildShareIntent()?.let { intent ->
-                                                context.startActivity(intent)
+                                            OutlinedButton(
+                                                onClick = {
+                                                    viewModel.buildShareIntent()?.let { intent ->
+                                                        context.startActivity(intent)
+                                                    }
+                                                },
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("compressor_share_button"),
+                                                shape = RoundedCornerShape(14.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Share,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = stringResource(R.string.action_share),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("compressor_share_button"),
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Share,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.action_share))
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Button(
+                                                onClick = {
+                                                    viewModel.saveResultToGallery { suggestedName, _ ->
+                                                        safCreateLauncher.launch(suggestedName)
+                                                    }
+                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("compressor_save_gallery_button"),
+                                                shape = RoundedCornerShape(14.dp),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary
+                                                )
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Download,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = stringResource(R.string.action_save_gallery),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+
+                                            OutlinedButton(
+                                                onClick = {
+                                                    viewModel.buildShareIntent()?.let { intent ->
+                                                        context.startActivity(intent)
+                                                    }
+                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("compressor_share_button"),
+                                                shape = RoundedCornerShape(14.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Share,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = stringResource(R.string.action_share),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

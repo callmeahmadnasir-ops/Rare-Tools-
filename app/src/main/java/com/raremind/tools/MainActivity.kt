@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val appContainer = AppContainer(applicationContext)
+        val appContainer = AppContainer.getInstance(applicationContext)
         setContent {
             RareToolsTheme {
                 RareToolsApp(appContainer = appContainer)
