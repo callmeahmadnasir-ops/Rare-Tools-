@@ -1,14 +1,21 @@
 package com.raremind.tools.domain.tools
 
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.text.DecimalFormat
 import java.util.Locale
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
 internal object ToolExec {
     private val dec2 = DecimalFormat("#,##0.##")
     private val dec4 = DecimalFormat("#,##0.####")
+    private val rng = SecureRandom()
 
     fun num(inputs: Map<String, String>, key: String, default: Double = 0.0): Double {
         return inputs[key]?.trim()?.replace(",", "")?.toDoubleOrNull() ?: default
@@ -51,6 +58,38 @@ internal object ToolExec {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
+    fun aesEncryptBase64(plainText: String, password: String): String {
+        val salt = ByteArray(16).also { rng.nextBytes(it) }
+        val iv = ByteArray(12).also { rng.nextBytes(it) }
+        val key = deriveAesKey(password, salt)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
+        val ct = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+        val combined = ByteArray(salt.size + iv.size + ct.size)
+        System.arraycopy(salt, 0, combined, 0, salt.size)
+        System.arraycopy(iv, 0, combined, salt.size, iv.size)
+        System.arraycopy(ct, 0, combined, salt.size + iv.size, ct.size)
+        return java.util.Base64.getEncoder().encodeToString(combined)
+    }
+
+    fun aesDecryptBase64(cipherBase64: String, password: String): String {
+        val all = java.util.Base64.getDecoder().decode(cipherBase64.trim())
+        require(all.size > 28) { "Invalid encrypted payload" }
+        val salt = all.copyOfRange(0, 16)
+        val iv = all.copyOfRange(16, 28)
+        val ct = all.copyOfRange(28, all.size)
+        val key = deriveAesKey(password, salt)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+        return String(cipher.doFinal(ct), Charsets.UTF_8)
+    }
+
+    private fun deriveAesKey(password: String, salt: ByteArray): SecretKeySpec {
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val spec = PBEKeySpec(password.toCharArray(), salt, 10_000, 256)
+        return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+    }
+
     fun gcd(a: Long, b: Long): Long {
         var x = abs(a)
         var y = abs(b)
@@ -79,6 +118,8 @@ internal object ToolExec {
             else -> null
         }
     }
+
+    fun colorHex6(rgbInt: Int): String = "#%06X".format(rgbInt and 0xFFFFFF)
 
     fun formatDurationSeconds(totalSeconds: Long): String {
         val sec = totalSeconds.coerceAtLeast(0L)

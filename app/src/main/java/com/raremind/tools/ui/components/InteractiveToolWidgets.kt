@@ -752,3 +752,321 @@ private fun formatMillis(ms: Long): String {
     val centis = (ms % 1000L) / 10L
     return String.format(Locale.US, "%02d:%02d.%02d", mins, secs, centis)
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TapTempoBpmWidget(modifier: Modifier = Modifier) {
+    val taps = remember { mutableStateListOf<Long>() }
+    var lastTapMs by remember { mutableLongStateOf(0L) }
+
+    val bpm = remember(taps.size) {
+        if (taps.size < 2) 0.0 else {
+            val diffs = taps.zipWithNext { a, b -> (b - a).toDouble() }
+            val avgMs = diffs.average().coerceAtLeast(1.0)
+            60000.0 / avgMs
+        }
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = if (bpm > 0.0) "${bpm.roundToInt()} BPM" else "Tap Beat",
+                style = MaterialTheme.typography.displayMedium.copy(fontFamily = JetBrainsMonoFamily),
+                color = MaterialTheme.colorScheme.primary
+            )
+            if (bpm > 0.0) {
+                Text(
+                    text = "${String.format(Locale.US, "%.1f", 60000.0 / bpm)} ms / beat · ${taps.size} taps",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Button(
+                onClick = {
+                    val now = System.currentTimeMillis()
+                    if (lastTapMs > 0L && now - lastTapMs > 2500L) {
+                        taps.clear()
+                    }
+                    lastTapMs = now
+                    taps.add(now)
+                    if (taps.size > 16) taps.removeAt(0)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .testTag("tap_bpm_button")
+            ) {
+                Text("TAP ON THE BEAT", style = MaterialTheme.typography.titleMedium)
+            }
+            OutlinedButton(
+                onClick = {
+                    taps.clear()
+                    lastTapMs = 0L
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+            ) {
+                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Reset")
+            }
+        }
+    }
+}
+
+@Composable
+fun TallyCounterWidget(modifier: Modifier = Modifier) {
+    var count by remember { mutableIntStateOf(0) }
+    var target by remember { mutableIntStateOf(33) }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.displayLarge.copy(fontFamily = JetBrainsMonoFamily),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = "Target: $target (${if (count >= target) "Reached!" else "${target - count} left"})",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = { count += 1 },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .testTag("tally_plus_button")
+            ) {
+                Text("+1 COUNT", style = MaterialTheme.typography.titleMedium)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = { if (count > 0) count -= 1 },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                ) { Text("-1") }
+                FilledTonalButton(
+                    onClick = { count += 5 },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                ) { Text("+5") }
+                OutlinedButton(
+                    onClick = { target = when (target) { 33 -> 99; 99 -> 100; else -> 33 } },
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .minimumInteractiveComponentSize()
+                ) { Text("Goal: $target") }
+                OutlinedButton(
+                    onClick = { count = 0 },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                ) { Text("Reset") }
+            }
+        }
+    }
+}
+
+@Composable
+fun ScientificCalculatorWidget(modifier: Modifier = Modifier) {
+    var expr by remember { mutableStateOf("2 * sin(30) + sqrt(144)") }
+
+    val evalResult = remember(expr) {
+        runCatching { evaluateSciExpression(expr) }
+    }
+
+    val appendToken: (String) -> Unit = { tok ->
+        expr = if (expr == "0") tok else expr + tok
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = expr,
+                onValueChange = { expr = it },
+                label = { Text("Expression (degrees)") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("sci_calc_input")
+            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = evalResult.fold(
+                        onSuccess = { "= ${ToolExec.fmt(it, 6)}" },
+                        onFailure = { "Invalid expression" }
+                    ),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFamily),
+                    textAlign = TextAlign.End,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp)
+                )
+            }
+
+            val rows = listOf(
+                listOf("sin(", "cos(", "tan(", "sqrt("),
+                listOf("log(", "ln(", "^", "pi"),
+                listOf("(", ")", "C", "DEL"),
+                listOf("7", "8", "9", "/"),
+                listOf("4", "5", "6", "*"),
+                listOf("1", "2", "3", "-"),
+                listOf("0", ".", "e", "+")
+            )
+
+            rows.forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    row.forEach { key ->
+                        FilledTonalButton(
+                            onClick = {
+                                when (key) {
+                                    "C" -> expr = ""
+                                    "DEL" -> if (expr.isNotEmpty()) expr = expr.dropLast(1)
+                                    else -> appendToken(key)
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                        ) {
+                            Text(key, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun evaluateSciExpression(raw: String): Double {
+    val s = raw.replace(" ", "").lowercase(Locale.US)
+        .replace("pi", Math.PI.toString())
+        .replace("(?<![a-z])e(?![a-z])".toRegex(), Math.E.toString())
+    var pos = -1
+    var ch = 0
+
+    fun nextChar() {
+        pos++
+        ch = if (pos < s.length) s[pos].code else -1
+    }
+
+    fun eat(charToEat: Int): Boolean {
+        while (ch == ' '.code) nextChar()
+        if (ch == charToEat) {
+            nextChar()
+            return true
+        }
+        return false
+    }
+
+    lateinit var parseExpr: () -> Double
+
+    fun parseFactor(): Double {
+        if (eat('+'.code)) return parseFactor()
+        if (eat('-'.code)) return -parseFactor()
+        var x: Double
+        val startPos = pos
+        if (eat('('.code)) {
+            x = parseExpr()
+            require(eat(')'.code)) { "Missing )" }
+        } else if ((ch in '0'.code..'9'.code) || ch == '.'.code) {
+            while ((ch in '0'.code..'9'.code) || ch == '.'.code) nextChar()
+            x = s.substring(startPos, pos).toDouble()
+        } else if (ch in 'a'.code..'z'.code) {
+            while (ch in 'a'.code..'z'.code) nextChar()
+            val func = s.substring(startPos, pos)
+            x = parseFactor()
+            x = when (func) {
+                "sqrt" -> kotlin.math.sqrt(x)
+                "sin" -> kotlin.math.sin(Math.toRadians(x))
+                "cos" -> kotlin.math.cos(Math.toRadians(x))
+                "tan" -> kotlin.math.tan(Math.toRadians(x))
+                "log" -> kotlin.math.log10(x)
+                "ln" -> kotlin.math.ln(x)
+                "abs" -> kotlin.math.abs(x)
+                else -> error("Unknown function: $func")
+            }
+        } else {
+            error("Unexpected character")
+        }
+        if (eat('^'.code)) x = Math.pow(x, parseFactor())
+        return x
+    }
+
+    fun parseTerm(): Double {
+        var x = parseFactor()
+        while (true) {
+            x = when {
+                eat('*'.code) -> x * parseFactor()
+                eat('/'.code) -> x / parseFactor()
+                else -> return x
+            }
+        }
+    }
+
+    parseExpr = {
+        var x = parseTerm()
+        var parsing = true
+        while (parsing) {
+            when {
+                eat('+'.code) -> x += parseTerm()
+                eat('-'.code) -> x -= parseTerm()
+                else -> parsing = false
+            }
+        }
+        x
+    }
+
+    nextChar()
+    val res = parseExpr()
+    require(pos >= s.length) { "Unexpected trailing characters" }
+    return res
+}
+

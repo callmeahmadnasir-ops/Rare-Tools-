@@ -10,10 +10,12 @@
 
     <!-- Home -->
     <string name="home_privacy_badge">Online · Active</string>
-    <string name="home_search_placeholder">Search 200 tools or history…</string>
+    <string name="home_search_placeholder">Search 548 tools or history…</string>
     <string name="home_hero_title">Online Rare Tools</string>
-    <string name="home_hero_subtitle">200 fast utilities across 10 categories. Requires an active internet connection while keeping processing on your device.</string>
+    <string name="home_hero_subtitle">548 fast utilities across 12 categories. Requires an active internet connection while keeping processing on your device.</string>
     <string name="home_categories_title">Categories</string>
+    <string name="home_popular_title">Popular Tools</string>
+    <string name="home_popular_badge">Daily picks</string>
     <string name="home_quick_tools_title">Featured Tools</string>
     <string name="home_recent_title">Recent Activity</string>
     <string name="home_view_all">View all</string>
@@ -33,8 +35,8 @@
 
     <!-- Tools Catalog -->
     <string name="tools_screen_title">Tools</string>
-    <string name="tools_screen_subtitle">200 ready-to-use tools organized across 10 categories.</string>
-    <string name="tools_search_placeholder">Filter 200 tools by name or keyword…</string>
+    <string name="tools_screen_subtitle">548 ready-to-use tools organized across 12 categories.</string>
+    <string name="tools_search_placeholder">Filter 548 tools by name or keyword…</string>
     <string name="tool_compressor_title">Image Compressor</string>
     <string name="tool_compressor_short">Shrink photos in JPEG, WebP, or PNG</string>
     <string name="tool_compressor_desc">Reduce image file size and resolution locally with instant before/after comparison and zero cloud uploads.</string>
@@ -113,12 +115,18 @@
     <string name="cd_open_menu">Open menu</string>
     <string name="menu_screen_title">Menu &amp; Settings</string>
     <string name="menu_section_storage">Storage &amp; Cache</string>
+    <string name="menu_cache_explanation">Stores temporary compressed photos, QR codes, PDFs, and media exports. Clearing cache frees space safely without touching your device gallery.</string>
+    <string name="menu_section_app_info">Connectivity &amp; Privacy</string>
     <string name="menu_section_legal">Legal &amp; Policies</string>
     <string name="menu_privacy_policy">Privacy Policy</string>
-    <string name="menu_privacy_subtitle">How your files and data are handled</string>
+    <string name="menu_privacy_subtitle">Zero tracking · On-device file processing</string>
     <string name="menu_terms_conditions">Terms &amp; Conditions</string>
-    <string name="menu_terms_subtitle">Rules for using Rare Tools</string>
-    <string name="menu_section_about">About App</string>
+    <string name="menu_terms_subtitle">Usage rules, online access &amp; warranties</string>
+    <string name="menu_disclaimer_title">Disclaimer &amp; Tool Accuracy</string>
+    <string name="menu_disclaimer_subtitle">Informational scope &amp; verification notice</string>
+    <string name="menu_full_guide_title">App Overview &amp; All 12 Categories</string>
+    <string name="menu_full_guide_subtitle">Full breakdown of 548 tools &amp; how they work</string>
+    <string name="menu_section_about">About Rare Tools</string>
     <string name="menu_app_version">App Version</string>
     <string name="menu_package_name">Package ID</string>
 </resources>

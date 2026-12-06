@@ -6,6 +6,9 @@ import com.raremind.tools.data.local.HistoryRepository
 import com.raremind.tools.data.local.LocalCacheManager
 import com.raremind.tools.data.network.NetworkConnectivityObserver
 import com.raremind.tools.domain.ImageCompressorEngine
+import com.raremind.tools.domain.NativeFileCryptoEngine
+import com.raremind.tools.domain.NativeImageEngine
+import com.raremind.tools.domain.NativePdfEngine
 import com.raremind.tools.domain.QrCodeEngine
 
 class AppContainer private constructor(context: Context) {
@@ -23,6 +26,18 @@ class AppContainer private constructor(context: Context) {
         cacheManager = cacheManager
     )
     val qrCodeEngine: QrCodeEngine = QrCodeEngine(cacheManager = cacheManager)
+    val nativeImageEngine: NativeImageEngine = NativeImageEngine(
+        context = appContext,
+        cacheManager = cacheManager
+    )
+    val nativePdfEngine: NativePdfEngine = NativePdfEngine(
+        context = appContext,
+        cacheManager = cacheManager
+    )
+    val nativeFileCryptoEngine: NativeFileCryptoEngine = NativeFileCryptoEngine(
+        context = appContext,
+        cacheManager = cacheManager
+    )
 
     companion object {
         @Volatile

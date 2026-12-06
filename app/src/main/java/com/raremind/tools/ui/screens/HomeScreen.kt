@@ -1,7 +1,9 @@
 package com.raremind.tools.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,9 +49,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +66,7 @@ import com.raremind.tools.domain.tools.ToolCategory
 import com.raremind.tools.domain.tools.UtilityToolDef
 import com.raremind.tools.ui.components.HistoryItemRow
 import com.raremind.tools.ui.components.ToolFeatureCard
+import com.raremind.tools.ui.theme.ToolVisuals
 
 @Composable
 fun HomeScreen(
@@ -195,6 +201,50 @@ fun HomeScreen(
             }
 
             if (!isSearching) {
+                item(key = "popular_header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_popular_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_popular_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+
+                item(key = "popular_row") {
+                    val popularTools = remember { ToolCatalog.popularTools }
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(
+                            items = popularTools,
+                            key = { "home_popular_${it.id}" }
+                        ) { tool ->
+                            PopularToolCard(
+                                tool = tool,
+                                onClick = { onOpenTool(tool) }
+                            )
+                        }
+                    }
+                }
+
                 item(key = "hero_card") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -206,7 +256,7 @@ fun HomeScreen(
                             val context = LocalContext.current
                             val heroRequest = remember(context) {
                                 ImageRequest.Builder(context)
-                                    .data(R.drawable.img_rare_hero_1796507746145)
+                                    .data(R.drawable.img_rare_hero_white)
                                     .crossfade(false)
                                     .build()
                             }
@@ -214,7 +264,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(132.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .background(MaterialTheme.colorScheme.surface)
                             ) {
                                 AsyncImage(
                                     model = heroRequest,
@@ -223,10 +273,14 @@ fun HomeScreen(
                                     modifier = Modifier.matchParentSize()
                                 )
                             }
+                            androidx.compose.material3.HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .background(MaterialTheme.colorScheme.surface)
                                     .padding(horizontal = 18.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -263,12 +317,12 @@ fun HomeScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("home_all_tools_button")
                         ) {
-                            Text("All 200 Tools")
+                            Text("All ${ToolCatalog.allTools.size} Tools")
                         }
                     }
                 }
 
-                // 10 Categories Grid (2-column responsive rows)
+                // 12 Categories Grid (2-column responsive rows)
                 items(
                     items = categoryPairs,
                     key = { pair -> "cat_row_${pair.first().id}" }
@@ -457,12 +511,15 @@ private fun CategoryTileCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accent = remember(category) { ToolVisuals.categoryAccent(category) }
+    val iconRes = remember(category) { ToolVisuals.categoryDrawableRes(category) }
+
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag("home_category_${category.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -479,26 +536,30 @@ private fun CategoryTileCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .border(1.dp, accent.copy(alpha = 0.18f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = ToolCatalog.categoryIcon(category),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
+                    Image(
+                        painter = painterResource(id = iconRes),
+                        contentDescription = category.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(12.dp))
                     )
                 }
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = accent.copy(alpha = 0.12f)
                 ) {
                     Text(
                         text = "$toolCount",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = accent,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -525,11 +586,80 @@ private fun CategoryTileCard(
 }
 
 @Composable
+private fun PopularToolCard(
+    tool: UtilityToolDef,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val badge = remember(tool.id) { ToolVisuals.badgeColorsFor(tool) }
+    val iconVector = remember(tool.id) { ToolVisuals.toolIcon(tool) }
+    val catAccent = remember(tool.category) { ToolVisuals.categoryAccent(tool.category) }
+
+    Card(
+        modifier = modifier
+            .width(154.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_popular_${tool.id}"),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(badge.container),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = null,
+                        tint = badge.iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = tool.category.shortLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = catAccent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = tool.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 fun CompactToolListCard(
     tool: UtilityToolDef,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val badge = remember(tool.id) { ToolVisuals.badgeColorsFor(tool) }
+    val iconVector = remember(tool.id) { ToolVisuals.toolIcon(tool) }
+    val catAccent = remember(tool.category) { ToolVisuals.categoryAccent(tool.category) }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -549,16 +679,16 @@ fun CompactToolListCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)),
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(badge.container),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = ToolCatalog.categoryIcon(tool.category),
+                    imageVector = iconVector,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
+                    tint = badge.iconTint,
+                    modifier = Modifier.size(23.dp)
                 )
             }
 
@@ -583,7 +713,7 @@ fun CompactToolListCard(
                 Text(
                     text = tool.category.shortLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = catAccent,
                     maxLines = 1
                 )
             }
@@ -591,7 +721,7 @@ fun CompactToolListCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = badge.iconTint,
                 modifier = Modifier.size(18.dp)
             )
         }

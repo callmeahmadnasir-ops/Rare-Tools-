@@ -1,7 +1,14 @@
 package com.raremind.tools.ui.screens
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -53,9 +61,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -64,8 +77,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
 import com.raremind.tools.R
+import com.raremind.tools.data.local.LocalCacheManager
+import com.raremind.tools.domain.tools.BarcodeSpec
 import com.raremind.tools.domain.tools.ToolCatalog
+import com.raremind.tools.domain.tools.ToolExec
 import com.raremind.tools.domain.tools.ToolField
 import com.raremind.tools.domain.tools.ToolKind
 import com.raremind.tools.domain.tools.ToolResultOutput
@@ -73,9 +91,15 @@ import com.raremind.tools.domain.tools.UtilityToolDef
 import com.raremind.tools.ui.components.BreathingGuideWidget
 import com.raremind.tools.ui.components.IntervalTimerWidget
 import com.raremind.tools.ui.components.PomodoroWidget
+import com.raremind.tools.ui.components.ScientificCalculatorWidget
 import com.raremind.tools.ui.components.StopwatchWidget
+import com.raremind.tools.ui.components.TallyCounterWidget
+import com.raremind.tools.ui.components.TapTempoBpmWidget
 import com.raremind.tools.ui.components.TypingWpmWidget
 import com.raremind.tools.ui.theme.JetBrainsMonoFamily
+import com.raremind.tools.ui.theme.ToolVisuals
+import kotlinx.coroutines.launch
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -161,10 +185,12 @@ fun UniversalToolScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item(key = "tool_meta") {
+                    val badge = remember(tool.id) { ToolVisuals.badgeColorsFor(tool) }
+                    val toolIcon = remember(tool.id) { ToolVisuals.toolIcon(tool) }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            color = badge.container
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -172,15 +198,15 @@ fun UniversalToolScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = ToolCatalog.categoryIcon(tool.category),
+                                    imageVector = toolIcon,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = badge.iconTint,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = tool.category.title,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = badge.iconTint
                                 )
                             }
                         }
@@ -198,6 +224,9 @@ fun UniversalToolScreen(
                     ToolKind.TIMER_INTERVAL -> item(key = "interval") { IntervalTimerWidget() }
                     ToolKind.TIMER_BREATHING -> item(key = "breathing") { BreathingGuideWidget() }
                     ToolKind.TYPING_WPM -> item(key = "typing") { TypingWpmWidget() }
+                    ToolKind.TAP_TEMPO_BPM -> item(key = "tap_bpm") { TapTempoBpmWidget() }
+                    ToolKind.SCIENTIFIC_CALC -> item(key = "sci_calc") { ScientificCalculatorWidget() }
+                    ToolKind.TALLY_COUNTER -> item(key = "tally") { TallyCounterWidget() }
                     else -> item(key = "standard_engine") {
                         StandardToolBody(
                             tool = tool,
@@ -497,6 +526,48 @@ private fun ResultCard(
                 }
             }
 
+            if (result.previewColors.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    result.previewColors.forEach { hex ->
+                        val parsedColor = remember(hex) {
+                            ToolExec.parseHexColor(hex)?.let { Color(it) }
+                        }
+                        if (parsedColor != null) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 54.dp, height = 38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(parsedColor)
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                                )
+                                Text(
+                                    text = hex,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            val barcodeSpec = result.barcodeSpec
+            if (!result.isError && barcodeSpec != null) {
+                BarcodePreviewCard(
+                    spec = barcodeSpec,
+                    toolTitle = toolTitle,
+                    onShowMessage = onShowMessage
+                )
+            }
+
             if (result.detailText.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -603,4 +674,125 @@ private fun defaultFieldValue(field: ToolField): String = when (field) {
     is ToolField.NumberField -> field.defaultValue
     is ToolField.TextField -> field.defaultValue
     is ToolField.ChoiceField -> field.options.getOrElse(field.defaultIndex) { "" }
+}
+
+@Composable
+private fun BarcodePreviewCard(
+    spec: BarcodeSpec,
+    toolTitle: String,
+    onShowMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val cacheManager = remember(context) { LocalCacheManager(context.applicationContext) }
+
+    val barcodeBitmapResult = remember(spec) {
+        runCatching {
+            val format = BarcodeFormat.valueOf(spec.formatName)
+            val isSquare = format == BarcodeFormat.DATA_MATRIX || format == BarcodeFormat.QR_CODE
+            val w = if (isSquare) 420 else 720
+            val h = if (isSquare) 420 else 240
+            val matrix = MultiFormatWriter().encode(spec.content, format, w, h)
+            val pixels = IntArray(matrix.width * matrix.height)
+            for (y in 0 until matrix.height) {
+                val off = y * matrix.width
+                for (x in 0 until matrix.width) {
+                    pixels[off + x] = if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                }
+            }
+            Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).apply {
+                setPixels(pixels, 0, matrix.width, 0, 0, matrix.width, matrix.height)
+            }
+        }
+    }
+
+    var pendingFile by remember { mutableStateOf<File?>(null) }
+    val safLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        val f = pendingFile
+        pendingFile = null
+        if (uri != null && f != null) {
+            scope.launch {
+                val ok = cacheManager.copyFileToUri(f, uri)
+                onShowMessage(if (ok) "Barcode saved" else "Save failed")
+            }
+        }
+    }
+
+    barcodeBitmapResult.fold(
+        onSuccess = { bmp ->
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = spec.content,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                scope.launch {
+                                    val tmp = cacheManager.createStudioTempFile("barcode", "png")
+                                    tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                        val ok = cacheManager.saveToGalleryQPlus(tmp, tmp.name, "image/png")
+                                        onShowMessage(if (ok) "Barcode saved to Pictures/Rare Tools" else "Save failed")
+                                    } else {
+                                        pendingFile = tmp
+                                        safLauncher.launch(tmp.name)
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                        ) {
+                            Icon(Icons.Rounded.Download, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("Save PNG")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val tmp = cacheManager.createStudioTempFile("barcode", "png")
+                                tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                                cacheManager.getShareIntent(tmp, "image/png", "Share $toolTitle")?.let {
+                                    context.startActivity(it)
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                        ) {
+                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("Share PNG")
+                        }
+                    }
+                }
+            }
+        },
+        onFailure = { err ->
+            Text(
+                text = "Invalid input for ${spec.formatName}: ${err.message}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    )
 }

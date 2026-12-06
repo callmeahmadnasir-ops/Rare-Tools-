@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -72,12 +74,14 @@ import com.raremind.tools.ui.navigation.GenericToolRoute
 import com.raremind.tools.ui.navigation.HistoryRoute
 import com.raremind.tools.ui.navigation.HomeRoute
 import com.raremind.tools.ui.navigation.ImageCompressorRoute
+import com.raremind.tools.ui.navigation.NativeStudioRoute
 import com.raremind.tools.ui.navigation.QrGeneratorRoute
 import com.raremind.tools.ui.navigation.SettingsRoute
 import com.raremind.tools.ui.navigation.ToolsRoute
 import com.raremind.tools.ui.screens.HistoryScreen
 import com.raremind.tools.ui.screens.HomeScreen
 import com.raremind.tools.ui.screens.ImageCompressorScreen
+import com.raremind.tools.ui.screens.NativeStudioScreen
 import com.raremind.tools.ui.screens.OfflineGateScreen
 import com.raremind.tools.ui.screens.QrGeneratorScreen
 import com.raremind.tools.ui.screens.SettingsScreen
@@ -230,6 +234,10 @@ fun RareToolsApp(appContainer: AppContainer) {
             when (tool.kind) {
                 ToolKind.IMAGE_COMPRESSOR_NATIVE -> navController.navigate(ImageCompressorRoute)
                 ToolKind.QR_GENERATOR_NATIVE -> navController.navigate(QrGeneratorRoute)
+                ToolKind.NATIVE_IMAGE_OP,
+                ToolKind.NATIVE_PDF_OP,
+                ToolKind.NATIVE_FILE_OP,
+                ToolKind.NATIVE_MEDIA_OP -> navController.navigate(NativeStudioRoute(tool.id))
                 else -> navController.navigate(GenericToolRoute(tool.id))
             }
         }
@@ -285,39 +293,47 @@ fun RareToolsApp(appContainer: AppContainer) {
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (!useNavigationRail && isTopLevelDestination) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 2.dp
-                        ) {
-                            topLevelTabs.forEach { tab ->
-                                val selected = when (tab.route) {
-                                    is HomeRoute -> currentDestination?.hasRoute<HomeRoute>() == true || currentDestination == null
-                                    is ToolsRoute -> currentDestination?.hasRoute<ToolsRoute>() == true
-                                    is HistoryRoute -> currentDestination?.hasRoute<HistoryRoute>() == true
-                                    else -> false
-                                }
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateToTab(tab.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = stringResource(tab.labelRes)
+                        Column {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 0.dp
+                            ) {
+                                topLevelTabs.forEach { tab ->
+                                    val selected = when (tab.route) {
+                                        is HomeRoute -> currentDestination?.hasRoute<HomeRoute>() == true || currentDestination == null
+                                        is ToolsRoute -> currentDestination?.hasRoute<ToolsRoute>() == true
+                                        is HistoryRoute -> currentDestination?.hasRoute<HistoryRoute>() == true
+                                        else -> false
+                                    }
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { navigateToTab(tab.route) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = stringResource(tab.labelRes)
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(tab.labelRes),
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
+                                        },
+                                        modifier = Modifier.testTag(tab.testTag),
+                                        colors = NavigationBarItemDefaults.colors(
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = stringResource(tab.labelRes),
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    },
-                                    modifier = Modifier.testTag(tab.testTag),
-                                    colors = NavigationBarItemDefaults.colors(
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -448,6 +464,19 @@ fun RareToolsApp(appContainer: AppContainer) {
                         UniversalToolScreen(
                             toolId = route.toolId,
                             onNavigateBack = { navController.popBackStack() },
+                            onShowMessage = mainViewModel::postMessage
+                        )
+                    }
+
+                    composable<NativeStudioRoute> { backStackEntry ->
+                        val route = backStackEntry.toRoute<NativeStudioRoute>()
+                        NativeStudioScreen(
+                            toolId = route.toolId,
+                            appContainer = appContainer,
+                            onNavigateBack = {
+                                mainViewModel.refreshCacheStats()
+                                navController.popBackStack()
+                            },
                             onShowMessage = mainViewModel::postMessage
                         )
                     }

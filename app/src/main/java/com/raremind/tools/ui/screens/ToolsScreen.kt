@@ -1,6 +1,7 @@
 package com.raremind.tools.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +41,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +52,7 @@ import com.raremind.tools.R
 import com.raremind.tools.domain.tools.ToolCatalog
 import com.raremind.tools.domain.tools.ToolCategory
 import com.raremind.tools.domain.tools.UtilityToolDef
+import com.raremind.tools.ui.theme.ToolVisuals
 
 @Composable
 fun ToolsScreen(
@@ -184,7 +190,12 @@ fun ToolsScreen(
                             selected = selectedCategory == null,
                             onClick = { onSelectCategory(null) },
                             label = { Text("All (${ToolCatalog.allTools.size})") },
-                            modifier = Modifier.testTag("chip_cat_all")
+                            modifier = Modifier.testTag("chip_cat_all"),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
                     }
                     items(
@@ -196,14 +207,22 @@ fun ToolsScreen(
                             selected = selectedCategory == category,
                             onClick = { onSelectCategory(category) },
                             leadingIcon = {
-                                Icon(
-                                    imageVector = ToolCatalog.categoryIcon(category),
+                                Image(
+                                    painter = painterResource(id = ToolVisuals.categoryDrawableRes(category)),
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(RoundedCornerShape(6.dp))
                                 )
                             },
                             label = { Text("${category.shortLabel} ($count)") },
-                            modifier = Modifier.testTag("chip_cat_${category.id}")
+                            modifier = Modifier.testTag("chip_cat_${category.id}"),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
                     }
                 }
@@ -260,8 +279,8 @@ fun ToolsScreen(
             item(key = "privacy_guarantee") {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

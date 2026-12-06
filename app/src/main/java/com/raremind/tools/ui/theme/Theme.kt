@@ -1,7 +1,6 @@
 package com.raremind.tools.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -15,57 +14,57 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 private val RareToolsLightColorScheme = lightColorScheme(
-    primary = GoogleCobaltBlue,
+    primary = OnyxInk,
     onPrimary = Color.White,
-    primaryContainer = GoogleSkyContainer,
-    onPrimaryContainer = OnGoogleSkyContainer,
-    secondary = GoogleOceanBlue,
+    primaryContainer = PearlContainer,
+    onPrimaryContainer = OnPearlContainer,
+    secondary = CharcoalSlate,
     onSecondary = Color.White,
-    secondaryContainer = GoogleIceContainer,
-    onSecondaryContainer = OnGoogleIceContainer,
-    tertiary = GoogleSlateAccent,
+    secondaryContainer = AlabasterContainer,
+    onSecondaryContainer = OnAlabasterContainer,
+    tertiary = StoneAccent,
     onTertiary = Color.White,
-    tertiaryContainer = GoogleSlateContainer,
-    onTertiaryContainer = OnGoogleSlateContainer,
-    background = IceWhiteBg,
+    tertiaryContainer = StoneContainer,
+    onTertiaryContainer = OnStoneContainer,
+    background = SnowWhiteBg,
     onBackground = InkBlack,
     surface = PureWhiteSurface,
     onSurface = InkBlack,
-    surfaceVariant = CoolGraySurfaceVariant,
+    surfaceVariant = SoftPearlVariant,
     onSurfaceVariant = InkGray,
     surfaceContainerLowest = PureWhiteSurface,
-    surfaceContainerLow = Color(0xFFF3F6FC),
-    surfaceContainer = Color(0xFFEDF2FA),
-    surfaceContainerHigh = Color(0xFFE4EBF7),
-    outline = SubtleOutline,
-    outlineVariant = SubtleOutlineVariant,
+    surfaceContainerLow = Color(0xFFF8F8FA),
+    surfaceContainer = Color(0xFFF3F3F6),
+    surfaceContainerHigh = Color(0xFFEBEBEF),
+    outline = NeutralOutline,
+    outlineVariant = NeutralOutlineVariant,
     error = ErrorLight,
     errorContainer = ErrorContainerLight
 )
 
 private val RareToolsDarkColorScheme = darkColorScheme(
-    primary = PeriwinkleBlue,
-    onPrimary = OnPeriwinkleBlue,
-    primaryContainer = PeriwinkleContainer,
-    onPrimaryContainer = OnPeriwinkleContainer,
-    secondary = SkyMistBlue,
-    onSecondary = OnSkyMistBlue,
-    secondaryContainer = SkyMistContainer,
-    onSecondaryContainer = OnSkyMistContainer,
-    tertiary = PeriwinkleBlue,
-    onTertiary = OnPeriwinkleBlue,
-    background = SlateNightBg,
+    primary = ChalkWhite,
+    onPrimary = OnChalkWhite,
+    primaryContainer = CharcoalContainer,
+    onPrimaryContainer = OnCharcoalContainer,
+    secondary = MistGray,
+    onSecondary = OnMistGray,
+    secondaryContainer = MistContainer,
+    onSecondaryContainer = OnMistContainer,
+    tertiary = ChalkWhite,
+    onTertiary = OnChalkWhite,
+    background = CarbonBg,
     onBackground = CloudWhite,
-    surface = SlateNightSurface,
+    surface = CarbonSurface,
     onSurface = CloudWhite,
-    surfaceVariant = SlateNightSurfaceVariant,
+    surfaceVariant = CarbonSurfaceVariant,
     onSurfaceVariant = CloudMuted,
-    surfaceContainerLowest = Color(0xFF0C0E12),
-    surfaceContainerLow = Color(0xFF1B1F26),
-    surfaceContainer = Color(0xFF21262E),
-    surfaceContainerHigh = Color(0xFF2A303A),
-    outline = SlateNightOutline,
-    outlineVariant = SlateNightOutlineVariant,
+    surfaceContainerLowest = Color(0xFF0A0A0C),
+    surfaceContainerLow = Color(0xFF18181B),
+    surfaceContainer = Color(0xFF202024),
+    surfaceContainerHigh = Color(0xFF27272C),
+    outline = CarbonOutline,
+    outlineVariant = CarbonOutlineVariant,
     error = ErrorDark,
     errorContainer = ErrorContainerDark
 )
@@ -79,7 +78,7 @@ val RareToolsShapes = Shapes(
 
 @Composable
 fun RareToolsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

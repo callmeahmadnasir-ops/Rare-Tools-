@@ -112,8 +112,9 @@ fun HistoryScreen(
                         label = { Text(stringResource(R.string.history_filter_all)) },
                         modifier = Modifier.testTag("history_filter_all"),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         )
                     )
                     FilterChip(
@@ -122,8 +123,9 @@ fun HistoryScreen(
                         label = { Text(stringResource(R.string.history_filter_compressed)) },
                         modifier = Modifier.testTag("history_filter_compressed"),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         )
                     )
                     FilterChip(
@@ -132,8 +134,9 @@ fun HistoryScreen(
                         label = { Text(stringResource(R.string.history_filter_qr)) },
                         modifier = Modifier.testTag("history_filter_qr"),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         )
                     )
                 }
@@ -157,7 +160,7 @@ fun HistoryScreen(
                             val context = LocalContext.current
                             val emptyRequest = remember(context) {
                                 ImageRequest.Builder(context)
-                                    .data(R.drawable.img_rare_empty_1796507747821)
+                                    .data(R.drawable.img_rare_empty_white)
                                     .crossfade(false)
                                     .build()
                             }

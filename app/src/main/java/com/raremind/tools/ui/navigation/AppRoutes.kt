@@ -23,3 +23,7 @@ object SettingsRoute
 @Serializable
 data class GenericToolRoute(val toolId: String)
 
+@Serializable
+data class NativeStudioRoute(val toolId: String)
+
+

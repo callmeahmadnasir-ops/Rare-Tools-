@@ -6,65 +6,77 @@ enum class ToolCategory(
     val shortLabel: String,
     val description: String
 ) {
-    STUDENTS(
-        id = "students",
-        title = "Students & Study",
-        shortLabel = "Students",
-        description = "GPA, grades, citations, equations & study calculators"
+    DEVELOPER(
+        id = "developer",
+        title = "Developer",
+        shortLabel = "Developer",
+        description = "Formatters, diff, regex, JWT, HTTP, Git & encodings"
     ),
-    YOUTUBERS(
-        id = "youtubers",
-        title = "YouTubers & Creators",
-        shortLabel = "YouTubers",
-        description = "Titles, tags, RPM, bitrate, chapters & channel tools"
+    IMAGES(
+        id = "images",
+        title = "Images",
+        shortLabel = "Images",
+        description = "Compress, resize, crop, filter, convert & strip EXIF"
     ),
-    TEACHERS(
-        id = "teachers",
-        title = "Teachers & Class",
-        shortLabel = "Teachers",
-        description = "Grading, bell curves, attendance, rubrics & teams"
-    ),
-    EDITORS(
-        id = "editors",
-        title = "Editors & Media",
-        shortLabel = "Editors",
-        description = "Image compression, colors, contrast, DPI, FPS & aspect"
+    UTILITIES(
+        id = "utilities",
+        title = "Utilities",
+        shortLabel = "Utilities",
+        description = "QR codes, barcodes, converters, clocks & calculators"
     ),
     TEXT(
         id = "text",
-        title = "Text & Writing",
+        title = "Text",
         shortLabel = "Text",
-        description = "Case, cleanup, diff, extractors & text transforms"
+        description = "Word count, case transform, clean, diff & Markdown"
     ),
-    MATH(
-        id = "math",
-        title = "Math & Finance",
-        shortLabel = "Math",
-        description = "EMI, interest, margins, geometry, stats & health"
+    PDF(
+        id = "pdf",
+        title = "PDF",
+        shortLabel = "PDF",
+        description = "Merge, split, compress, rotate, watermark & PDF docs"
     ),
-    CONVERTERS(
-        id = "converters",
-        title = "Unit Converters",
-        shortLabel = "Converters",
-        description = "Length, weight, temp, data, time & number bases"
+    DESIGN(
+        id = "design",
+        title = "Design",
+        shortLabel = "Design",
+        description = "Gradients, shadows, glassmorphism, palettes & CSS"
+    ),
+    MEDIA(
+        id = "media",
+        title = "Media",
+        shortLabel = "Media",
+        description = "Video frames, metadata, BPM, bitrate & subtitles"
+    ),
+    DATA(
+        id = "data",
+        title = "Data",
+        shortLabel = "Data",
+        description = "JSON, CSV, YAML, XML, SQL & statistical tools"
     ),
     SECURITY(
         id = "security",
-        title = "QR & Security",
+        title = "Security",
         shortLabel = "Security",
-        description = "QR codes, passwords, hashes, Base64 & JWT"
+        description = "Passwords, hashes, AES-256, redaction & token checks"
     ),
-    PRODUCTIVITY(
-        id = "productivity",
-        title = "Productivity & Daily",
-        shortLabel = "Productivity",
-        description = "Timers, stopwatch, WPM, splits & focus tools"
+    SOCIAL(
+        id = "social",
+        title = "Social",
+        shortLabel = "Social",
+        description = "Captions, hashtags, OG cards, limits & creator metrics"
     ),
-    DEVELOPER(
-        id = "developer",
-        title = "Developer & SEO",
-        shortLabel = "Developer",
-        description = "JSON, regex, UTM, CIDR, dp/px & CSS generators"
+    BUSINESS(
+        id = "business",
+        title = "Business",
+        shortLabel = "Business",
+        description = "Invoices, receipts, quotes, margins, ROI & payroll"
+    ),
+    FILES(
+        id = "files",
+        title = "Files",
+        shortLabel = "Files",
+        description = "ZIP creator/extractor, hex dump, magic bytes & hashes"
     )
 }
 
@@ -101,11 +113,18 @@ enum class ToolKind {
     STANDARD,
     IMAGE_COMPRESSOR_NATIVE,
     QR_GENERATOR_NATIVE,
+    NATIVE_IMAGE_OP,
+    NATIVE_PDF_OP,
+    NATIVE_FILE_OP,
+    NATIVE_MEDIA_OP,
     TIMER_POMODORO,
     TIMER_STOPWATCH,
     TIMER_INTERVAL,
     TIMER_BREATHING,
-    TYPING_WPM
+    TYPING_WPM,
+    TAP_TEMPO_BPM,
+    SCIENTIFIC_CALC,
+    TALLY_COUNTER
 }
 
 data class ToolResultMetric(
@@ -113,12 +132,19 @@ data class ToolResultMetric(
     val value: String
 )
 
+data class BarcodeSpec(
+    val content: String,
+    val formatName: String
+)
+
 data class ToolResultOutput(
     val headline: String,
     val metrics: List<ToolResultMetric> = emptyList(),
     val detailText: String = "",
     val copyText: String = detailText.ifBlank { headline },
-    val isError: Boolean = false
+    val isError: Boolean = false,
+    val previewColors: List<String> = emptyList(),
+    val barcodeSpec: BarcodeSpec? = null
 )
 
 data class UtilityToolDef(
@@ -128,7 +154,8 @@ data class UtilityToolDef(
     val category: ToolCategory,
     val keywords: List<String> = emptyList(),
     val kind: ToolKind = ToolKind.STANDARD,
+    val nativeOp: String = "",
     val fields: List<ToolField> = emptyList(),
-    val actionLabel: String = "Calculate",
+    val actionLabel: String = "Run Tool",
     val execute: (Map<String, String>) -> ToolResultOutput = { ToolResultOutput("Ready") }
 )

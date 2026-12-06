@@ -39,6 +39,9 @@ class LocalCacheManager(private val context: Context) {
     private val sourceDir: File
         get() = File(rootTempDir, SOURCE_SUBFOLDER).apply { if (!exists()) mkdirs() }
 
+    private val studioDir: File
+        get() = File(rootTempDir, "studio").apply { if (!exists()) mkdirs() }
+
     private val _cacheStats = MutableStateFlow(CacheStats())
     val cacheStats: StateFlow<CacheStats> = _cacheStats.asStateFlow()
 
@@ -46,14 +49,16 @@ class LocalCacheManager(private val context: Context) {
         val compressedFiles = compressedDir.listFiles()?.filter { it.isFile }.orEmpty()
         val qrFiles = qrDir.listFiles()?.filter { it.isFile }.orEmpty()
         val sourceFiles = sourceDir.listFiles()?.filter { it.isFile }.orEmpty()
+        val studioFiles = studioDir.listFiles()?.filter { it.isFile }.orEmpty()
         val extraCacheBytes = calculateAdditionalCacheBytes()
 
         val tempFilesBytes = compressedFiles.sumOf { it.length() } +
             qrFiles.sumOf { it.length() } +
-            sourceFiles.sumOf { it.length() }
+            sourceFiles.sumOf { it.length() } +
+            studioFiles.sumOf { it.length() }
         val stats = CacheStats(
             totalBytes = tempFilesBytes + extraCacheBytes,
-            fileCount = compressedFiles.size + qrFiles.size,
+            fileCount = compressedFiles.size + qrFiles.size + studioFiles.size,
             compressedCount = compressedFiles.size,
             qrCount = qrFiles.size
         )
@@ -83,6 +88,36 @@ class LocalCacheManager(private val context: Context) {
     fun createQrTempFile(): File {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
         return File(qrDir, "qr_${stamp}.png")
+    }
+
+    fun createStudioTempFile(prefix: String, extension: String): File {
+        val safePrefix = prefix.lowercase(Locale.US).filter { it.isLetterOrDigit() || it == '_' }.ifBlank { "output" }
+        val safeExt = extension.lowercase(Locale.US).filter { it.isLetterOrDigit() }.ifBlank { "bin" }
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        return File(studioDir, "${safePrefix}_${stamp}.$safeExt")
+    }
+
+    suspend fun copyUriToTempFile(uri: Uri, extHint: String = "tmp"): File? = withContext(Dispatchers.IO) {
+        val outFile = createSourceTempFile(extHint)
+        val resolver = context.contentResolver
+        val copied = runCatching {
+            resolver.openInputStream(uri)?.use { input ->
+                outFile.outputStream().use { out -> input.copyTo(out) }
+                true
+            } ?: false
+        }.getOrDefault(false) || runCatching {
+            resolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                afd.createInputStream().use { input ->
+                    outFile.outputStream().use { out -> input.copyTo(out) }
+                }
+                true
+            } ?: false
+        }.getOrDefault(false)
+
+        if (copied && outFile.exists() && outFile.length() > 0L) outFile else {
+            outFile.delete()
+            null
+        }
     }
 
     fun createSourceTempFile(extension: String): File {
